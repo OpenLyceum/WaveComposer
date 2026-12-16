@@ -23,14 +23,15 @@ src/common/model/
   └─ audio/
       ├─ AudioFrameSource.ts, SharedAudioContext.ts, AnalyserTap.ts
       ├─ MicrophoneInput.ts, RecordedAudioSource.ts, AudioFileFrameSource.ts
-      ├─ PresetFrameSource.ts, SyntheticWebAudioSource.ts, SyntheticFrameSource.ts
+      ├─ PresetGenerator.ts, SyntheticWebAudioSource.ts, SyntheticFrameSource.ts
       ├─ ComposableFrameSource.ts, MonitoredAudioSource.ts, BufferPlaybackSource.ts
       ├─ presetCatalog.ts, presetAssets.ts, voicePresets.ts, WavEncoder.ts
       └─ presets.ts
 
 src/common/view/
   ├─ BaseAnalysisScreenView.ts   shared shell, start/stop, reset
-  ├─ ChartFrame.ts, SourceSelector.ts, Colormaps.ts, FrequencyScale.ts, IpaVowels.ts
+  ├─ ChartFrame.ts, ChartOverlayProperties.ts, CompactNumberControl.ts, SourceSelector.ts
+  ├─ WaveformNode.ts, SpectrumNode.ts, Colormaps.ts, FrequencyScale.ts, IpaVowels.ts
   └─ WaveComposerScreenSummaryContent.ts, WaveComposerKeyboardHelpContent.ts
 
 src/composer-screen/
@@ -39,14 +40,15 @@ src/composer-screen/
 
 src/analyzer-screen/
   ├─ model/AnalyzerModel.ts
-  └─ view/ WaveformNode, SpectrumNode, SpectrogramNode, …
+  └─ view/ AnalyzerScreenView, AnalyzerControlPanel, AnalyzerReadoutPanel, AnalyzerViewProperties, SpectrogramNode
 
 src/voice-screen/
   ├─ model/VoiceModel.ts
-  └─ view/ VowelPlotNode, CepstrumNode, SourceFilterDiagramNode, VoiceQualityReadout, …
+  └─ view/ AudioSourceControl, VowelPlotNode, CepstrumNode, SourceFilterDiagramNode, VoiceQualityReadout, …
 
-src/preferences/ WaveComposerPreferencesModel, AnalysisConstants, colormap/LPC/FFT prefs
-src/assets/audio/              bundled .ogg presets (see CREDITS.md)
+src/preferences/ WaveComposerPreferencesModel, WaveComposerPreferencesNode, AnalysisConstants,
+                 AnalysisPreferenceControls, ColormapPreferenceControl, waveComposerQueryParameters
+src/assets/audio/              bundled .ogg / .wav / .mp3 presets (see CREDITS.md)
 ```
 
 Charts use **frequency/time/formant axes**, not spatial model-view transforms. Layout constants live
@@ -54,12 +56,22 @@ in `src/WaveComposerConstants.ts` and `src/preferences/AnalysisConstants.ts`.
 
 ## Key design decisions
 
-- **One analyzer, reusable buffers.** `VoiceAnalyzer` owns FFT/YIN instances and scratch arrays sized
-  to the current config — `analyze()` avoids large per-frame allocation (only small result wrappers).
-- **Screen isolation.** `main.ts` constructs three models (`ComposerModel`, `AnalyzerModel`,
-  `VoiceModel`) sharing one `WaveComposerPreferencesModel` for FFT size, window, LPC order, colormap.
-- **Lazy microphone.** No permission prompt on load; Start enables `MicrophoneInput`. Presets use
-  `AudioFileFrameSource` or `createSyntheticSource()` when assets are missing.
+- **One analyzer, reusable buffers.** `VoiceAnalyzer` owns FFT/YIN instances and pre-initialized
+  scratch/frame buffers sized to the current config — `analyze()` avoids large per-frame allocation
+  (only small result wrappers).
+- **Screen isolation & shared preferences.** `main.ts` constructs three models (`ComposerModel`,
+  `AnalyzerModel`, `VoiceModel`) sharing one `WaveComposerPreferencesModel` for FFT size, window
+  type, LPC order, and spectrogram `colormapProperty` (all seeded by `waveComposerQueryParameters`).
+  `AnalyzerViewProperties` receives `analysisPreferences.colormapProperty` directly from `main.ts`.
+  `WaveComposerPreferencesNode` (registered under Preferences → Visual) validates
+  `phet.joist.sim.topLayer` as a Scenery `Node` once and passes that shared `listParent` to both
+  `AnalysisPreferenceControls` and `ColormapPreferenceControl`.
+- **Lazy microphone with failure teardown.** No permission prompt on load; Start enables
+  `MicrophoneInput`. `MicrophoneInput.start()` records `stream`, `audioContext`, and `sourceNode`
+  as soon as each resource is acquired, uses a `startGeneration` guard to discard stale starts if
+  `stop()` arrives mid-startup, and stops all media tracks if `audioContext.resume()` or graph setup
+  throws. Presets use `AudioFileFrameSource` or `createSyntheticSource()` when assets are missing,
+  with checked localization key lookups in `presetCatalog.ts`.
 - **Formant path decimation.** LPC branch decimates toward ~11 kHz (`FORMANT_LPC_RATE_HZ`) to match
   reference voice-analysis practice (see comments in `VoiceAnalyzer.ts`).
 - **View-only overlay state.** `ComposerViewProperties` / `AnalyzerViewProperties` hold chart toggles
@@ -96,24 +108,38 @@ in `src/WaveComposerConstants.ts` and `src/preferences/AnalysisConstants.ts`.
 - Spectrogram colour comes from user colormap preference, not hardcoded UI colors (`WaveComposerColors`
   for chrome only).
 - `SourceSelector.dispose()` cleans up source-switch listeners when used in dynamic contexts.
+- Controls and graphics expose localized `accessibleName` strings (including `AnalyzerControlPanel`,
+  `CompactNumberControl`, and `AnalysisPreferenceControls`).
 
 ## Disposal conventions
 
 Most audio nodes and Property links live for the app lifetime. `MicrophoneInput` and recording sources
-should be stopped on screen deactivate (handled in screen active linking). If adding removable chart
-nodes or source panels, follow fleet WeakRef dispose tests.
+are stopped on screen deactivate (handled in screen active linking), and failed or superseded
+`MicrophoneInput.start()` attempts immediately stop their acquired `MediaStream` tracks (covered in
+`tests/memory-leak.test.ts`). If adding removable chart nodes or source panels, follow fleet WeakRef
+dispose tests.
 
 ## Testing
 
-`npm test` (vitest, `--expose-gc`):
+Requires Node ≥ 26 (`engines.node: ">=26"`).
 
-- `tests/common/model/VoiceAnalyzer.test.ts` — end-to-end frame analysis on synthetic signals
-- `tests/common/model/dsp/` — Fft, LinearPredictor, FormantAnalyzer, YinPitchDetector, WindowFunction,
-  VoiceQuality, Decimator, NoteUtils, PolynomialRootFinder
-- `tests/common/model/audio/` — ComposableFrameSource, PresetFrameSource
-- `tests/memory-leak.test.ts` — fleet WeakRef/GC regression
+- `npm test` (Vitest with `--expose-gc`):
+  - `tests/analyzer-screen/model/AnalyzerModel.test.ts`, `tests/common/model/BaseAnalysisModel.test.ts`,
+    `tests/common/model/VoiceAnalyzer.test.ts` — screen and end-to-end frame analysis on synthetic signals
+  - `tests/common/model/dsp/` — `Decimator`, `Fft`, `FormantAnalyzer`, `LinearPredictor`, `NoteUtils`,
+    `PitchStabilizer`, `PolynomialRootFinder`, `VoiceQuality`, `WindowFunction`, `YinPitchDetector`
+  - `tests/common/model/audio/` — `ComposableFrameSource`, `SyntheticWebAudioSource`
+  - `tests/memory-leak.test.ts` — fleet WeakRef/GC regression plus `MicrophoneInput` startup-failure
+    track-release checks
+- `npm run test:soak` — headless (`tests/soak/headless.soak.ts` via `vitest.soak.config.ts`) and
+  browser (`tests/soak/browser.spec.ts`) leak soaks
+- `npm run test:fuzz` (`test:fuzz:quick` / `test:fuzz:long`) — Playwright fuzz smoke
+  (`tests/fuzz/fuzz.spec.ts`)
+- `npm run test:architecture` — `tests/architecture.node-test.ts` and
+  `tests/biome-plugins.node-test.ts`
 
 ## Multi-screen simulations
 
-Three screens with shared preferences and parallel model instances; see fleet `doc/multi-screen.md`
+Three screens with shared preferences and parallel model instances; see
+[SceneryStackTemplate `doc/multi-screen.md`](https://github.com/OpenLyceum/SceneryStackTemplate/blob/main/doc/multi-screen.md)
 for the pattern used in `main.ts` (pre-built models passed into Screen constructors).
