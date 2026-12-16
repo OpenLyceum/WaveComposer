@@ -142,11 +142,6 @@ export class StringManager {
     return stringProperties.axis;
   }
 
-  /** Unit suffixes (Hz, dB, ms, cents). */
-  public getUnitStrings() {
-    return stringProperties.units;
-  }
-
   /** Wave-composition partial controls and demo presets. */
   public getComposeStrings() {
     return stringProperties.compose;

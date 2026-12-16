@@ -11,13 +11,9 @@
     "activePartials": "Active Partials"
   },
   "panel": {
-    "spectrogram": "Spectrogram",
-    "spectrum": "Spectrum",
     "waveform": "Waveform",
     "measurements": "Measurements",
     "controls": "Controls",
-    "vowelSpace": "Vowel Space",
-    "cepstrum": "Cepstrum",
     "voiceQuality": "Voice Quality"
   },
   "control": {
@@ -201,12 +197,6 @@
     "f1": "F1 (Hz)",
     "f2": "F2 (Hz)",
     "displacement": "Displacement"
-  },
-  "units": {
-    "hz": "Hz",
-    "db": "dB",
-    "ms": "ms",
-    "cents": "cents"
   },
   "a11y": {
     "composer": {
