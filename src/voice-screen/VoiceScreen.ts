@@ -29,7 +29,7 @@ export class VoiceScreen extends Screen<VoiceModel, VoiceScreenView> {
       optionize<VoiceScreenOptions, EmptySelfOptions, ScreenOptions>()(
         {
           backgroundColorProperty: WaveComposerColors.backgroundColorProperty,
-          createKeyboardHelpNode: () => new WaveComposerKeyboardHelpContent(),
+          createKeyboardHelpNode: () => new WaveComposerKeyboardHelpContent({ slider: false }),
           homeScreenIcon: createVoiceIcon(),
           navigationBarIcon: createVoiceIcon(),
         },
