@@ -42,6 +42,7 @@ export function createCompactNumberControl(
   const values = valueGroup ?? new AlignGroup({ matchVertical: false });
 
   return new NumberControl(title, property, range, {
+    accessibleName: title,
     layoutFunction: (titleNode, numberDisplay, slider, decrementButton, incrementButton) => {
       if (rowWidth !== undefined) {
         slider.mutateLayoutOptions({ stretch: true });

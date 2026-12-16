@@ -45,6 +45,7 @@ function createLpcOrderPreferenceControl(lpcOrderProperty: NumberProperty): Node
   const preferences = StringManager.getInstance().getPreferencesStrings();
 
   const slider = new NumberControl(controls.lpcOrderStringProperty, lpcOrderProperty, LPC_ORDER_RANGE, {
+    accessibleName: controls.lpcOrderStringProperty,
     delta: 1,
     titleNodeOptions: PreferencesDialogConstants.CONTROL_LABEL_OPTIONS,
     numberDisplayOptions: {

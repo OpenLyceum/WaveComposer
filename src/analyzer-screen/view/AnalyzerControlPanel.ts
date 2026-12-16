@@ -195,6 +195,7 @@ function makeNumberControl(
   decimalPlaces = 0,
 ): NumberControl {
   return new NumberControl(title, property, range, {
+    accessibleName: title,
     delta,
     titleNodeOptions: { font: WaveComposerConstants.LABEL_FONT, fill: WaveComposerColors.textColorProperty },
     numberDisplayOptions: {
