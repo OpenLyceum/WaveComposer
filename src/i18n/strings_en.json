@@ -215,7 +215,9 @@
         "controlArea": "The controls add and adjust component sinusoids, choose presets and the analysis window, and freeze or run the display. A Reset All button returns the simulation to its starting state.",
         "interactionHint": "Add sinusoids and adjust their frequency and amplitude to compose a wave, then watch its waveform and spectrum."
       },
-      "currentDetails": "Compose a wave by adding sinusoids and observe its waveform and spectrum."
+      "currentDetails": "Active partials: {{activeCount}}, fundamental {{fundamental}} Hz. Display {{state}}.",
+      "currentDetailsWithBeats": "Active partials: {{activeCount}}, fundamental {{fundamental}} Hz, beat rate {{beatRate}} Hz. Display {{state}}.",
+      "currentDetailsSilent": "No active partials. Display {{state}}."
     },
     "analyzer": {
       "screenSummary": {
@@ -223,7 +225,8 @@
         "controlArea": "The controls choose the sound source and presets, set the frequency range, the frequency scale, and the spectrogram scroll speed, and freeze or run the display. A Reset All button returns the simulation to its starting state.",
         "interactionHint": "Choose a sound source and watch how its frequency content appears in the spectrogram and spectrum."
       },
-      "currentDetails": "Choose a sound source and observe its spectrogram, spectrum, and waveform."
+      "currentDetails": "Source: {{source}}, pitch {{f0}} Hz ({{note}}), frequency range {{minFreq}} to {{maxFreq}} Hz. Display {{state}}.",
+      "currentDetailsNoPitch": "Source: {{source}}, no steady pitch detected, frequency range {{minFreq}} to {{maxFreq}} Hz. Display {{state}}."
     },
     "voice": {
       "screenSummary": {
@@ -231,7 +234,12 @@
         "controlArea": "The controls choose the voice source and presets, set the analysis window, and freeze or run the display. A Reset All button returns the simulation to its starting state.",
         "interactionHint": "Speak or choose a voice preset and watch the vowel formants move on the F1 by F2 plot."
       },
-      "currentDetails": "Choose a voice source and observe its vowel formants, cepstrum, and voice quality."
+      "currentDetails": "Source: {{source}}, voiced at {{f0}} Hz, formants F1 {{f1}} Hz and F2 {{f2}} Hz. Display {{state}}.",
+      "currentDetailsUnvoiced": "Source: {{source}}, no voiced formants detected. Display {{state}}."
+    },
+    "displayState": {
+      "running": "running",
+      "frozen": "frozen"
     },
     "controls": {
       "resetAll": "Reset All",

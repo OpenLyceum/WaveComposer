@@ -49,10 +49,9 @@ Each screen model adds screen-specific Properties (harmonic stacks, spectrogram 
 
 Follows the shared [OpenLyceum accessibility convention](https://github.com/OpenLyceum/Baton/blob/main/ACCESSIBILITY.md).
 Each screen registers the shared `WaveComposerScreenSummaryContent` (constructed with the screen's
-own `a11y` subgroup — `composer` / `analyzer` / `voice`) via the `screenSummaryContent`
-super-option. A11y strings live under the top-level `a11y` key in each locale JSON, via
-`StringManager.getA11yStrings()`. Current-details is static per screen; it can be made live by
-deriving from each screen's model.
+own `a11y` subgroup — `composer` / `analyzer` / `voice` — and a live `DerivedProperty` over the
+screen's model Properties) via the `screenSummaryContent` super-option. A11y strings live under
+the top-level `a11y` key in each locale JSON, via `StringManager.getA11yStrings()`.
 
 ## Compliance carve-outs
 

@@ -215,7 +215,9 @@
         "controlArea": "Les commandes ajoutent et ajustent des sinusoïdes composantes, choisissent des préréglages et la fenêtre d'analyse, et figent ou lancent l'affichage. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
         "interactionHint": "Ajoutez des sinusoïdes et ajustez leur fréquence et leur amplitude pour composer une onde, puis observez sa forme d'onde et son spectre."
       },
-      "currentDetails": "Composez une onde en additionnant des sinusoïdes et observez sa forme d'onde et son spectre."
+      "currentDetails": "Partiels actifs : {{activeCount}}, fondamentale {{fundamental}} Hz. Affichage {{state}}.",
+      "currentDetailsWithBeats": "Partiels actifs : {{activeCount}}, fondamentale {{fundamental}} Hz, fréquence de battement {{beatRate}} Hz. Affichage {{state}}.",
+      "currentDetailsSilent": "Aucun partiel actif. Affichage {{state}}."
     },
     "analyzer": {
       "screenSummary": {
@@ -223,7 +225,8 @@
         "controlArea": "Les commandes choisissent la source sonore et les préréglages, règlent la plage de fréquences, l'échelle de fréquence et la vitesse de défilement du spectrogramme, et figent ou lancent l'affichage. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
         "interactionHint": "Choisissez une source sonore et observez comment son contenu fréquentiel apparaît dans le spectrogramme et le spectre."
       },
-      "currentDetails": "Choisissez une source sonore et observez son spectrogramme, son spectre et sa forme d'onde."
+      "currentDetails": "Source : {{source}}, hauteur {{f0}} Hz ({{note}}), plage de fréquences de {{minFreq}} à {{maxFreq}} Hz. Affichage {{state}}.",
+      "currentDetailsNoPitch": "Source : {{source}}, aucune hauteur stable détectée, plage de fréquences de {{minFreq}} à {{maxFreq}} Hz. Affichage {{state}}."
     },
     "voice": {
       "screenSummary": {
@@ -231,7 +234,12 @@
         "controlArea": "Les commandes choisissent la source vocale et les préréglages, règlent la fenêtre d'analyse, et figent ou lancent l'affichage. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
         "interactionHint": "Parlez ou choisissez un préréglage vocal et observez les formants des voyelles se déplacer sur le graphique F1 par F2."
       },
-      "currentDetails": "Choisissez une source vocale et observez ses formants de voyelles, son cepstre et sa qualité vocale."
+      "currentDetails": "Source : {{source}}, voisé à {{f0}} Hz, formants F1 {{f1}} Hz et F2 {{f2}} Hz. Affichage {{state}}.",
+      "currentDetailsUnvoiced": "Source : {{source}}, aucun formant voisé détecté. Affichage {{state}}."
+    },
+    "displayState": {
+      "running": "en cours",
+      "frozen": "figé"
     },
     "controls": {
       "resetAll": "Tout réinitialiser",

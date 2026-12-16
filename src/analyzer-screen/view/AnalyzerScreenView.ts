@@ -11,12 +11,19 @@
  * left between the two side panels.
  */
 
+import { DerivedProperty } from "scenerystack/axon";
+import { roundSymmetric } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { StringUtils } from "scenerystack/phetcommon";
 import { VBox } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
 import { BaseAnalysisScreenView } from "../../common/view/BaseAnalysisScreenView.js";
 import { SpectrumNode } from "../../common/view/SpectrumNode.js";
-import { WaveComposerScreenSummaryContent } from "../../common/view/WaveComposerScreenSummaryContent.js";
+import {
+  createDisplayStateProperty,
+  createSourceNameProperty,
+  WaveComposerScreenSummaryContent,
+} from "../../common/view/WaveComposerScreenSummaryContent.js";
 import { WaveformNode } from "../../common/view/WaveformNode.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import { WaveComposerConstants } from "../../WaveComposerConstants.js";
@@ -45,11 +52,51 @@ export class AnalyzerScreenView extends BaseAnalysisScreenView {
     viewProperties: AnalyzerViewProperties,
     providedOptions?: AnalyzerScreenViewOptions,
   ) {
+    const analyzerA11y = StringManager.getInstance().getA11yStrings().analyzer;
+    const displayStateProperty = createDisplayStateProperty(model);
+    const sourceNameProperty = createSourceNameProperty(model);
+    const currentDetailsProperty = DerivedProperty.deriveAny(
+      [
+        sourceNameProperty,
+        model.stableF0Property,
+        model.noteNameProperty,
+        model.minFrequencyProperty,
+        model.maxFrequencyProperty,
+        displayStateProperty,
+        analyzerA11y.currentDetailsStringProperty,
+        analyzerA11y.currentDetailsNoPitchStringProperty,
+      ],
+      () => {
+        const f0 = model.stableF0Property.value;
+        const minFreq = roundSymmetric(model.minFrequencyProperty.value);
+        const maxFreq = roundSymmetric(model.maxFrequencyProperty.value);
+        const source = sourceNameProperty.value;
+        const state = displayStateProperty.value;
+        if (f0 > 0) {
+          return StringUtils.fillIn(analyzerA11y.currentDetailsStringProperty.value, {
+            source,
+            f0: roundSymmetric(f0),
+            note: model.noteNameProperty.value,
+            minFreq,
+            maxFreq,
+            state,
+          });
+        }
+        return StringUtils.fillIn(analyzerA11y.currentDetailsNoPitchStringProperty.value, {
+          source,
+          minFreq,
+          maxFreq,
+          state,
+        });
+      },
+    );
     const options = optionize<AnalyzerScreenViewOptions, EmptySelfOptions, ScreenViewOptions>()(
       {
-        screenSummaryContent: new WaveComposerScreenSummaryContent(
-          StringManager.getInstance().getA11yStrings().analyzer,
-        ),
+        screenSummaryContent: new WaveComposerScreenSummaryContent(analyzerA11y.screenSummary, currentDetailsProperty, [
+          currentDetailsProperty,
+          sourceNameProperty,
+          displayStateProperty,
+        ]),
       },
       providedOptions,
     );

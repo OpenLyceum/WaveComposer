@@ -215,7 +215,9 @@
         "controlArea": "Los controles agregan y ajustan sinusoides componentes, eligen preajustes y la ventana de análisis, y congelan o ejecutan la visualización. Un botón Restablecer todo devuelve la simulación a su estado inicial.",
         "interactionHint": "Agrega sinusoides y ajusta su frecuencia y amplitud para componer una onda, luego observa su forma de onda y espectro."
       },
-      "currentDetails": "Compón una onda sumando sinusoides y observa su forma de onda y espectro."
+      "currentDetails": "Parciales activos: {{activeCount}}, fundamental {{fundamental}} Hz. Pantalla {{state}}.",
+      "currentDetailsWithBeats": "Parciales activos: {{activeCount}}, fundamental {{fundamental}} Hz, frecuencia de batido {{beatRate}} Hz. Pantalla {{state}}.",
+      "currentDetailsSilent": "Sin parciales activos. Pantalla {{state}}."
     },
     "analyzer": {
       "screenSummary": {
@@ -223,7 +225,8 @@
         "controlArea": "Los controles eligen la fuente de sonido y los preajustes, ajustan el rango de frecuencias, la escala de frecuencia y la velocidad de desplazamiento del espectrograma, y congelan o ejecutan la visualización. Un botón Restablecer todo devuelve la simulación a su estado inicial.",
         "interactionHint": "Elige una fuente de sonido y observa cómo su contenido de frecuencia aparece en el espectrograma y el espectro."
       },
-      "currentDetails": "Elige una fuente de sonido y observa su espectrograma, espectro y forma de onda."
+      "currentDetails": "Fuente: {{source}}, tono {{f0}} Hz ({{note}}), rango de frecuencias de {{minFreq}} a {{maxFreq}} Hz. Pantalla {{state}}.",
+      "currentDetailsNoPitch": "Fuente: {{source}}, sin tono estable detectado, rango de frecuencias de {{minFreq}} a {{maxFreq}} Hz. Pantalla {{state}}."
     },
     "voice": {
       "screenSummary": {
@@ -231,7 +234,12 @@
         "controlArea": "Los controles eligen la fuente de voz y los preajustes, ajustan la ventana de análisis, y congelan o ejecutan la visualización. Un botón Restablecer todo devuelve la simulación a su estado inicial.",
         "interactionHint": "Habla o elige un preajuste de voz y observa cómo los formantes de las vocales se mueven en la gráfica F1 por F2."
       },
-      "currentDetails": "Elige una fuente de voz y observa sus formantes de vocales, su cepstrum y su calidad vocal."
+      "currentDetails": "Fuente: {{source}}, sonoro a {{f0}} Hz, formantes F1 {{f1}} Hz y F2 {{f2}} Hz. Pantalla {{state}}.",
+      "currentDetailsUnvoiced": "Fuente: {{source}}, sin formantes sonoros detectados. Pantalla {{state}}."
+    },
+    "displayState": {
+      "running": "en marcha",
+      "frozen": "congelada"
     },
     "controls": {
       "resetAll": "Restablecer todo",

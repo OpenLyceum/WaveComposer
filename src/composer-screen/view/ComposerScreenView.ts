@@ -5,13 +5,18 @@
  * standing-wave charts in the center, and live readouts on the right.
  */
 
-import { roundSymmetric } from "scenerystack/dot";
+import { DerivedProperty } from "scenerystack/axon";
+import { roundSymmetric, toFixed } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { StringUtils } from "scenerystack/phetcommon";
 import { VBox } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
 import { BaseAnalysisScreenView } from "../../common/view/BaseAnalysisScreenView.js";
 import { SpectrumNode } from "../../common/view/SpectrumNode.js";
-import { WaveComposerScreenSummaryContent } from "../../common/view/WaveComposerScreenSummaryContent.js";
+import {
+  createDisplayStateProperty,
+  WaveComposerScreenSummaryContent,
+} from "../../common/view/WaveComposerScreenSummaryContent.js";
 import { WaveformNode } from "../../common/view/WaveformNode.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import WaveComposerColors, { PARTIAL_COLOR_PROPERTIES } from "../../WaveComposerColors.js";
@@ -47,11 +52,51 @@ export class ComposerScreenView extends BaseAnalysisScreenView {
     viewProperties: ComposerViewProperties,
     providedOptions?: ComposerScreenViewOptions,
   ) {
+    const composerA11y = StringManager.getInstance().getA11yStrings().composer;
+    const displayStateProperty = createDisplayStateProperty(model);
+    const currentDetailsProperty = DerivedProperty.deriveAny(
+      [
+        ...model.composition.partials.flatMap((partial) => [
+          partial.enabledProperty,
+          partial.frequencyProperty,
+          partial.amplitudeProperty,
+        ]),
+        displayStateProperty,
+        composerA11y.currentDetailsStringProperty,
+        composerA11y.currentDetailsWithBeatsStringProperty,
+        composerA11y.currentDetailsSilentStringProperty,
+      ],
+      () => {
+        const activeCount = model.composition.partials.filter(
+          (partial) => partial.enabledProperty.value && partial.frequencyProperty.value > 0,
+        ).length;
+        const state = displayStateProperty.value;
+        if (activeCount === 0) {
+          return StringUtils.fillIn(composerA11y.currentDetailsSilentStringProperty.value, { state });
+        }
+        const fundamental = roundSymmetric(model.getFundamentalHz());
+        const beatRate = model.getBeatRateHz();
+        if (beatRate > 0) {
+          return StringUtils.fillIn(composerA11y.currentDetailsWithBeatsStringProperty.value, {
+            activeCount,
+            fundamental,
+            beatRate: toFixed(beatRate, 1),
+            state,
+          });
+        }
+        return StringUtils.fillIn(composerA11y.currentDetailsStringProperty.value, {
+          activeCount,
+          fundamental,
+          state,
+        });
+      },
+    );
     const options = optionize<ComposerScreenViewOptions, EmptySelfOptions, ScreenViewOptions>()(
       {
-        screenSummaryContent: new WaveComposerScreenSummaryContent(
-          StringManager.getInstance().getA11yStrings().composer,
-        ),
+        screenSummaryContent: new WaveComposerScreenSummaryContent(composerA11y.screenSummary, currentDetailsProperty, [
+          currentDetailsProperty,
+          displayStateProperty,
+        ]),
       },
       providedOptions,
     );
