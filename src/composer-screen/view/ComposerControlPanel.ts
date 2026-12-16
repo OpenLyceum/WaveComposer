@@ -6,9 +6,11 @@
  */
 import type { Property, TReadOnlyProperty } from "scenerystack/axon";
 import { Dimension2, Range } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { AlignGroup, Line, type Node, Text, VBox } from "scenerystack/scenery";
-import { Checkbox, ComboBox, Panel } from "scenerystack/sun";
+import { Checkbox, type CheckboxOptions, ComboBox, Panel } from "scenerystack/sun";
 import { Tandem } from "scenerystack/tandem";
+import { Utterance } from "scenerystack/utterance-queue";
 import { PipeBoundary, PipeBoundaryValues } from "../../common/model/PipeBoundary.js";
 import { createCompactNumberControl } from "../../common/view/CompactNumberControl.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -37,7 +39,9 @@ export class ComposerControlPanel extends Panel {
       [PipeBoundary.CLOSED_PIPE]: physics.closedPipeStringProperty,
     };
 
-    const a11yControls = StringManager.getInstance().getA11yStrings().controls;
+    const a11y = StringManager.getInstance().getA11yStrings();
+    const a11yControls = a11y.controls;
+    const a11yResponses = a11y.responses;
 
     // Shared columns so the two range controls line up.
     const titleGroup = new AlignGroup({ matchVertical: false });
@@ -63,14 +67,20 @@ export class ComposerControlPanel extends Panel {
           font: WaveComposerConstants.PANEL_TITLE_FONT,
           fill: WaveComposerColors.textColorProperty,
         }),
-        makeCheckbox(
-          model.isAudioEnabledProperty,
-          controls.playAudioStringProperty,
-          a11yControls.playAudioStringProperty,
+        makeCheckbox(model.isAudioEnabledProperty, controls.playAudioStringProperty, {
+          accessibleName: a11yControls.playAudioStringProperty,
+          accessibleHelpText: a11yControls.playAudioHelpTextStringProperty,
+          accessibleContextResponseChecked: a11yResponses.audioEnabledStringProperty,
+          accessibleContextResponseUnchecked: a11yResponses.audioDisabledStringProperty,
           // Greyed out while sound is off globally, where checking it would do nothing.
-          model.isGlobalAudioEnabledProperty,
-        ),
-        makeCheckbox(model.isFrozenProperty, controls.freezeStringProperty, a11yControls.freezeStringProperty),
+          enabledProperty: model.isGlobalAudioEnabledProperty,
+        }),
+        makeCheckbox(model.isFrozenProperty, controls.freezeStringProperty, {
+          accessibleName: a11yControls.freezeStringProperty,
+          accessibleHelpText: a11yControls.freezeHelpTextStringProperty,
+          accessibleContextResponseChecked: a11yResponses.displayFrozenStringProperty,
+          accessibleContextResponseUnchecked: a11yResponses.displayRunningStringProperty,
+        }),
         divider(),
         createCompactNumberControl(
           controls.maxFrequencyStringProperty,
@@ -80,6 +90,7 @@ export class ComposerControlPanel extends Panel {
             titleGroup,
             valueGroup,
             delta: 500,
+            accessibleHelpText: a11yControls.maxFrequencyHelpTextStringProperty,
             numberDisplayOptions: { valuePattern: "{{value}} Hz" },
             rowWidth: ROW_WIDTH,
             sliderOptions: { trackSize: RANGE_SLIDER_TRACK_SIZE, keyboardStep: 500 },
@@ -93,6 +104,7 @@ export class ComposerControlPanel extends Panel {
             titleGroup,
             valueGroup,
             delta: 10,
+            accessibleHelpText: a11yControls.timeWindowHelpTextStringProperty,
             numberDisplayOptions: { valuePattern: "{{value}} ms" },
             rowWidth: ROW_WIDTH,
             sliderOptions: { trackSize: RANGE_SLIDER_TRACK_SIZE, keyboardStep: 10 },
@@ -115,6 +127,7 @@ export class ComposerControlPanel extends Panel {
             listStroke: WaveComposerColors.panelBorderColorProperty,
             highlightFill: WaveComposerColors.comboBoxHighlightColorProperty,
             accessibleName: controls.pipeBoundaryStringProperty,
+            accessibleHelpText: a11yControls.pipeBoundaryHelpTextStringProperty,
             tandem: Tandem.OPT_OUT,
           },
         ),
@@ -128,6 +141,18 @@ export class ComposerControlPanel extends Panel {
       yMargin: WaveComposerConstants.PANEL_Y_MARGIN,
       cornerRadius: WaveComposerConstants.CORNER_RADIUS,
       align: "left",
+    });
+
+    const boundaryUtterance = new Utterance();
+    const boundaryListener = (boundary: PipeBoundary): void => {
+      boundaryUtterance.alert = StringUtils.fillIn(a11yResponses.pipeBoundaryPatternStringProperty.value, {
+        boundary: pipeBoundaryLabels[boundary].value,
+      });
+      this.addAccessibleContextResponse(boundaryUtterance);
+    };
+    model.pipeBoundaryProperty.lazyLink(boundaryListener);
+    this.disposeEmitter.addListener(() => {
+      model.pipeBoundaryProperty.unlink(boundaryListener);
     });
   }
 }
@@ -150,15 +175,13 @@ function divider(): Node {
 function makeCheckbox(
   property: Property<boolean>,
   labelProperty: TReadOnlyProperty<string>,
-  accessibleName?: TReadOnlyProperty<string>,
-  enabledProperty?: TReadOnlyProperty<boolean>,
+  options?: CheckboxOptions,
 ): Checkbox {
   return new Checkbox(property, controlText(labelProperty), {
     boxWidth: 16,
     checkboxColor: WaveComposerColors.textColorProperty,
     checkboxColorBackground: WaveComposerColors.chartBackgroundColorProperty,
     tandem: Tandem.OPT_OUT,
-    ...(accessibleName ? { accessibleName } : {}),
-    ...(enabledProperty ? { enabledProperty } : {}),
+    ...options,
   });
 }

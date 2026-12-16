@@ -237,7 +237,36 @@
       "playAudio": "Lire l'audio",
       "partialFrequency": "Fréquence du partiel {{n}}",
       "partialAmplitude": "Amplitude du partiel {{n}}",
-      "partialPhase": "Phase du partiel {{n}}"
+      "partialPhase": "Phase du partiel {{n}}",
+      "presetHelpText": "Choisissez un préréglage d'onde comme les battements, la série harmonique ou une onde presque carrée.",
+      "partialFrequencyHelpText": "Réglez la fréquence de ce partiel sinusoïdal en hertz.",
+      "partialAmplitudeHelpText": "Réglez l'amplitude relative de ce partiel.",
+      "partialPhaseHelpText": "Décalez la phase initiale de ce partiel en degrés.",
+      "maxFrequencyHelpText": "Réglez la fréquence maximale affichée sur le spectre et le spectrogramme.",
+      "timeWindowHelpText": "Réglez la largeur de la fenêtre d'affichage de la forme d'onde en millisecondes.",
+      "pipeBoundaryHelpText": "Choisissez un modèle de frontière de corde ou de tube pour comparer les modes stationnaires.",
+      "sourceHelpText": "Choisissez le microphone en direct, un préréglage d'instrument ou de voix, ou un enregistrement à analyser.",
+      "recordHelpText": "Enregistrez un court extrait audio au microphone pour l'inspecter et le réécouter.",
+      "saveRecordingHelpText": "Téléchargez l'enregistrement sélectionné au format audio WAV.",
+      "startMicrophoneHelpText": "Démarrez ou arrêtez la capture audio en direct depuis le microphone.",
+      "freezeHelpText": "Mettez en pause la mise à jour en direct pour inspecter la forme d'onde et le spectre actuels.",
+      "playAudioHelpText": "Écoutez l'onde composée ou le préréglage audio sélectionné.",
+      "frequencyScaleHelpText": "Basculez l'axe des fréquences entre une échelle linéaire et logarithmique.",
+      "scrollSpeedHelpText": "Réglez la vitesse de défilement du spectrogramme à l'écran."
+    },
+    "responses": {
+      "displayFrozen": "Affichage figé.",
+      "displayRunning": "Affichage en cours.",
+      "audioEnabled": "Lecture audio activée.",
+      "audioDisabled": "Lecture audio désactivée.",
+      "presetSelectedPattern": "Préréglage réglé sur {{preset}}.",
+      "pipeBoundaryPattern": "Modèle de frontière réglé sur {{boundary}}.",
+      "sourceSelectedPattern": "Source audio réglée sur {{source}}.",
+      "frequencyScaleLinear": "Échelle de fréquence réglée sur linéaire.",
+      "frequencyScaleLogarithmic": "Échelle de fréquence réglée sur logarithmique.",
+      "recordingStarted": "Enregistrement démarré.",
+      "recordingStopped": "Enregistrement arrêté.",
+      "recordingSaved": "Enregistrement téléchargé en WAV."
     }
   }
 }

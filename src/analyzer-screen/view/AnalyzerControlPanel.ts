@@ -10,7 +10,14 @@ import { DerivedProperty, type NumberProperty, type Property, type TReadOnlyProp
 import { Dimension2, Range } from "scenerystack/dot";
 import { Line, type Node, Text, VBox } from "scenerystack/scenery";
 import { NumberControl } from "scenerystack/scenery-phet";
-import { ButtonNode, Checkbox, Panel, TextPushButton, VerticalAquaRadioButtonGroup } from "scenerystack/sun";
+import {
+  ButtonNode,
+  Checkbox,
+  type CheckboxOptions,
+  Panel,
+  TextPushButton,
+  VerticalAquaRadioButtonGroup,
+} from "scenerystack/sun";
 import { Tandem } from "scenerystack/tandem";
 import { AudioSource } from "../../common/model/BaseAnalysisModel.js";
 import { FrequencyScale, FrequencyScaleValues } from "../../common/view/FrequencyScale.js";
@@ -36,6 +43,10 @@ export class AnalyzerControlPanel extends Panel {
       [model.isListeningProperty, controls.startMicrophoneStringProperty, controls.stopMicrophoneStringProperty],
       (listening, start, stop) => (listening ? stop : start),
     );
+    const a11y = StringManager.getInstance().getA11yStrings();
+    const a11yControls = a11y.controls;
+    const a11yResponses = a11y.responses;
+
     const startStopButton = new TextPushButton(startStopLabelProperty, {
       font: WaveComposerConstants.CONTROL_FONT,
       baseColor: WaveComposerColors.buttonFillColorProperty,
@@ -43,6 +54,7 @@ export class AnalyzerControlPanel extends Panel {
       textFill: WaveComposerColors.textColorProperty,
       buttonAppearanceStrategy: ButtonNode.FlatAppearanceStrategy,
       maxTextWidth: PANEL_WIDTH - 20,
+      accessibleHelpText: a11yControls.startMicrophoneHelpTextStringProperty,
       enabledProperty: new DerivedProperty([model.audioSourceProperty], (s) => s === AudioSource.MICROPHONE),
       listener: () => {
         if (model.isListeningProperty.value) {
@@ -54,19 +66,20 @@ export class AnalyzerControlPanel extends Panel {
       tandem: Tandem.OPT_OUT,
     });
 
-    const a11yControls = StringManager.getInstance().getA11yStrings().controls;
-    const freezeCheckbox = makeCheckbox(
-      model.isFrozenProperty,
-      controls.freezeStringProperty,
-      a11yControls.freezeStringProperty,
-    );
-    const playAudioCheckbox = makeCheckbox(
-      model.isAudioEnabledProperty,
-      controls.playAudioStringProperty,
-      a11yControls.playAudioStringProperty,
+    const freezeCheckbox = makeCheckbox(model.isFrozenProperty, controls.freezeStringProperty, {
+      accessibleName: a11yControls.freezeStringProperty,
+      accessibleHelpText: a11yControls.freezeHelpTextStringProperty,
+      accessibleContextResponseChecked: a11yResponses.displayFrozenStringProperty,
+      accessibleContextResponseUnchecked: a11yResponses.displayRunningStringProperty,
+    });
+    const playAudioCheckbox = makeCheckbox(model.isAudioEnabledProperty, controls.playAudioStringProperty, {
+      accessibleName: a11yControls.playAudioStringProperty,
+      accessibleHelpText: a11yControls.playAudioHelpTextStringProperty,
+      accessibleContextResponseChecked: a11yResponses.audioEnabledStringProperty,
+      accessibleContextResponseUnchecked: a11yResponses.audioDisabledStringProperty,
       // Greyed out while sound is off globally, where checking it would do nothing.
-      model.isGlobalAudioEnabledProperty,
-    );
+      enabledProperty: model.isGlobalAudioEnabledProperty,
+    });
 
     // ── Display settings ────────────────────────────────────────────────────
     const maxFreqControl = makeNumberControl(
@@ -75,6 +88,8 @@ export class AnalyzerControlPanel extends Panel {
       MAX_FREQUENCY_RANGE,
       500,
       " Hz",
+      0,
+      a11yControls.maxFrequencyHelpTextStringProperty,
     );
 
     const frequencyScaleLabels: Record<FrequencyScale, TReadOnlyProperty<string>> = {
@@ -86,7 +101,13 @@ export class AnalyzerControlPanel extends Panel {
       FrequencyScaleValues.map((value) => ({
         value,
         createNode: () => controlText(frequencyScaleLabels[value]),
-        options: { accessibleName: frequencyScaleLabels[value] },
+        options: {
+          accessibleName: frequencyScaleLabels[value],
+          accessibleContextResponse:
+            value === FrequencyScale.LINEAR
+              ? a11yResponses.frequencyScaleLinearStringProperty
+              : a11yResponses.frequencyScaleLogarithmicStringProperty,
+        },
       })),
       {
         spacing: 4,
@@ -97,6 +118,7 @@ export class AnalyzerControlPanel extends Panel {
           stroke: WaveComposerColors.panelBorderColorProperty,
         },
         accessibleName: controls.frequencyScaleStringProperty,
+        accessibleHelpText: a11yControls.frequencyScaleHelpTextStringProperty,
         tandem: Tandem.OPT_OUT,
       },
     );
@@ -108,6 +130,7 @@ export class AnalyzerControlPanel extends Panel {
       0.5,
       "×",
       1,
+      a11yControls.scrollSpeedHelpTextStringProperty,
     );
 
     // ── Overlay visibility ──────────────────────────────────────────────────
@@ -173,16 +196,14 @@ function divider(): Node {
 function makeCheckbox(
   property: Property<boolean>,
   labelProperty: TReadOnlyProperty<string>,
-  accessibleName?: TReadOnlyProperty<string>,
-  enabledProperty?: TReadOnlyProperty<boolean>,
+  options?: CheckboxOptions,
 ): Checkbox {
   return new Checkbox(property, controlText(labelProperty), {
     boxWidth: 16,
     checkboxColor: WaveComposerColors.textColorProperty,
     checkboxColorBackground: WaveComposerColors.chartBackgroundColorProperty,
     tandem: Tandem.OPT_OUT,
-    ...(accessibleName ? { accessibleName } : {}),
-    ...(enabledProperty ? { enabledProperty } : {}),
+    ...options,
   });
 }
 
@@ -193,9 +214,11 @@ function makeNumberControl(
   delta: number,
   unit = "",
   decimalPlaces = 0,
+  accessibleHelpText?: TReadOnlyProperty<string>,
 ): NumberControl {
   return new NumberControl(title, property, range, {
     accessibleName: title,
+    ...(accessibleHelpText ? { accessibleHelpText } : {}),
     delta,
     titleNodeOptions: { font: WaveComposerConstants.LABEL_FONT, fill: WaveComposerColors.textColorProperty },
     numberDisplayOptions: {

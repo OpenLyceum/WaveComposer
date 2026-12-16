@@ -12,9 +12,11 @@
  */
 import { PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Range, roundSymmetric } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { AlignGroup, Circle, HBox, Line, type Node, Text, VBox } from "scenerystack/scenery";
 import { Checkbox, ComboBox, Panel } from "scenerystack/sun";
 import { Tandem } from "scenerystack/tandem";
+import { Utterance } from "scenerystack/utterance-queue";
 import { ComposePreset, ComposePresetValues } from "../../common/model/CompositionState.js";
 import { createCompactNumberControl } from "../../common/view/CompactNumberControl.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -39,7 +41,8 @@ const DEGREES_PER_RADIAN = 180 / Math.PI;
 export class ComposePanelNode extends Panel {
   public constructor(model: ComposerModel, listParent: Node) {
     const compose = StringManager.getInstance().getComposeStrings();
-    const a11yControls = StringManager.getInstance().getA11yStrings().controls;
+    const a11y = StringManager.getInstance().getA11yStrings();
+    const a11yControls = a11y.controls;
 
     const presetLabels: Record<ComposePreset, TReadOnlyProperty<string>> = {
       [ComposePreset.CUSTOM]: compose.customStringProperty,
@@ -69,6 +72,7 @@ export class ComposePanelNode extends Panel {
         listStroke: WaveComposerColors.panelBorderColorProperty,
         highlightFill: WaveComposerColors.comboBoxHighlightColorProperty,
         accessibleName: compose.presetStringProperty,
+        accessibleHelpText: a11yControls.presetHelpTextStringProperty,
         maxWidth: PANEL_WIDTH,
         tandem: Tandem.OPT_OUT,
       },
@@ -110,6 +114,7 @@ export class ComposePanelNode extends Panel {
             rowWidth: ROW_WIDTH,
             delta: 1,
             accessibleName: new PatternStringProperty(a11yControls.partialFrequencyStringProperty, patternValues),
+            accessibleHelpText: a11yControls.partialFrequencyHelpTextStringProperty,
             numberDisplayOptions: { valuePattern: "{{value}} Hz" },
             sliderOptions: { keyboardStep: 10, shiftKeyboardStep: 1, pageKeyboardStep: 100 },
           }),
@@ -119,6 +124,7 @@ export class ComposePanelNode extends Panel {
             rowWidth: ROW_WIDTH,
             delta: 0.05,
             accessibleName: new PatternStringProperty(a11yControls.partialAmplitudeStringProperty, patternValues),
+            accessibleHelpText: a11yControls.partialAmplitudeHelpTextStringProperty,
             numberDisplayOptions: { decimalPlaces: 2 },
             sliderOptions: { keyboardStep: 0.05, shiftKeyboardStep: 0.01, pageKeyboardStep: 0.2 },
           }),
@@ -128,6 +134,7 @@ export class ComposePanelNode extends Panel {
             rowWidth: ROW_WIDTH,
             delta: PHASE_STEP_RAD,
             accessibleName: new PatternStringProperty(a11yControls.partialPhaseStringProperty, patternValues),
+            accessibleHelpText: a11yControls.partialPhaseHelpTextStringProperty,
             numberDisplayOptions: {
               numberFormatter: (radians) => `${roundSymmetric(radians * DEGREES_PER_RADIAN)}\u00b0`,
             },
@@ -173,6 +180,18 @@ export class ComposePanelNode extends Panel {
       yMargin: WaveComposerConstants.PANEL_Y_MARGIN,
       cornerRadius: WaveComposerConstants.CORNER_RADIUS,
       align: "left",
+    });
+
+    const presetUtterance = new Utterance();
+    const presetListener = (preset: ComposePreset): void => {
+      presetUtterance.alert = StringUtils.fillIn(a11y.responses.presetSelectedPatternStringProperty.value, {
+        preset: presetLabels[preset].value,
+      });
+      this.addAccessibleContextResponse(presetUtterance);
+    };
+    model.composition.presetProperty.lazyLink(presetListener);
+    this.disposeEmitter.addListener(() => {
+      model.composition.presetProperty.unlink(presetListener);
     });
   }
 }

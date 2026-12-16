@@ -33,6 +33,10 @@ export class AudioSourceControl extends Panel {
       [model.isListeningProperty, controls.startMicrophoneStringProperty, controls.stopMicrophoneStringProperty],
       (listening, start, stop) => (listening ? stop : start),
     );
+    const a11y = StringManager.getInstance().getA11yStrings();
+    const a11yControls = a11y.controls;
+    const a11yResponses = a11y.responses;
+
     const startStopButton = new TextPushButton(startStopLabelProperty, {
       font: WaveComposerConstants.CONTROL_FONT,
       baseColor: WaveComposerColors.buttonFillColorProperty,
@@ -40,6 +44,7 @@ export class AudioSourceControl extends Panel {
       textFill: WaveComposerColors.textColorProperty,
       buttonAppearanceStrategy: ButtonNode.FlatAppearanceStrategy,
       maxTextWidth: MAX_BUTTON_TEXT_WIDTH,
+      accessibleHelpText: a11yControls.startMicrophoneHelpTextStringProperty,
       // Start/stop only applies to the live microphone, not the synthetic demo.
       enabledProperty: new DerivedProperty([model.audioSourceProperty], (s) => s === AudioSource.MICROPHONE),
       listener: () => {
@@ -52,7 +57,6 @@ export class AudioSourceControl extends Panel {
       tandem: Tandem.OPT_OUT,
     });
 
-    const a11yControls = StringManager.getInstance().getA11yStrings().controls;
     const playAudioCheckbox = new Checkbox(
       model.isAudioEnabledProperty,
       new Text(controls.playAudioStringProperty, {
@@ -65,6 +69,9 @@ export class AudioSourceControl extends Panel {
         checkboxColorBackground: WaveComposerColors.chartBackgroundColorProperty,
         tandem: Tandem.OPT_OUT,
         accessibleName: a11yControls.playAudioStringProperty,
+        accessibleHelpText: a11yControls.playAudioHelpTextStringProperty,
+        accessibleContextResponseChecked: a11yResponses.audioEnabledStringProperty,
+        accessibleContextResponseUnchecked: a11yResponses.audioDisabledStringProperty,
         // Greyed out while sound is off globally, where checking it would do nothing.
         enabledProperty: model.isGlobalAudioEnabledProperty,
       },

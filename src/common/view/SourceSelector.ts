@@ -7,9 +7,11 @@
  * model, so the selector uses the preset catalog configured on that model.
  */
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, Text, VBox } from "scenerystack/scenery";
 import { ButtonNode, ComboBox, type ComboBoxOptions, TextPushButton } from "scenerystack/sun";
 import { Tandem } from "scenerystack/tandem";
+import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../../i18n/StringManager.js";
 import WaveComposerColors from "../../WaveComposerColors.js";
 import { WaveComposerConstants } from "../../WaveComposerConstants.js";
@@ -34,6 +36,7 @@ export function createSourceSelector(
   const instrumentStrings = StringManager.getInstance().getPresetStrings();
   const voiceStrings = StringManager.getInstance().getVoicePresetStrings();
   const controls = StringManager.getInstance().getControlStrings();
+  const a11y = StringManager.getInstance().getA11yStrings();
 
   const captionByPresetId = new Map(
     catalog.map((entry) => [
@@ -78,6 +81,7 @@ export function createSourceSelector(
     highlightFill: WaveComposerColors.comboBoxHighlightColorProperty,
     listPosition: options?.listPosition ?? "below",
     accessibleName: controls.sourceStringProperty,
+    accessibleHelpText: a11y.controls.sourceHelpTextStringProperty,
     tandem: Tandem.OPT_OUT,
   };
 
@@ -154,6 +158,7 @@ export function createSourceSelector(
     textFill: WaveComposerColors.textColorProperty,
     buttonAppearanceStrategy: ButtonNode.FlatAppearanceStrategy,
     maxTextWidth: BUTTON_MAX_TEXT_WIDTH,
+    accessibleHelpText: a11y.controls.recordHelpTextStringProperty,
     listener: () => {
       if (model.isRecordingProperty.value) {
         model.stopRecording();
@@ -171,6 +176,8 @@ export function createSourceSelector(
     textFill: WaveComposerColors.textColorProperty,
     buttonAppearanceStrategy: ButtonNode.FlatAppearanceStrategy,
     maxTextWidth: BUTTON_MAX_TEXT_WIDTH,
+    accessibleHelpText: a11y.controls.saveRecordingHelpTextStringProperty,
+    accessibleContextResponse: a11y.responses.recordingSavedStringProperty,
     enabledProperty: new DerivedProperty([model.audioSourceProperty], (value) => model.isRecordingId(value)),
     listener: () => {
       const entry = model.getRecording(model.audioSourceProperty.value);
@@ -206,5 +213,32 @@ export function createSourceSelector(
     visibleProperty: new DerivedProperty([model.audioNoticeProperty], (key) => key !== null),
   });
 
-  return new VBox({ align: "left", spacing: 4, children: [comboContainer, caption, recordControls, notice] });
+  const container = new VBox({
+    align: "left",
+    spacing: 4,
+    children: [comboContainer, caption, recordControls, notice],
+  });
+
+  const sourceUtterance = new Utterance();
+  const sourceListener = (sourceValue: string): void => {
+    sourceUtterance.alert = StringUtils.fillIn(a11y.responses.sourceSelectedPatternStringProperty.value, {
+      source: nameProperty(sourceValue).value,
+    });
+    container.addAccessibleContextResponse(sourceUtterance);
+  };
+  const recordingUtterance = new Utterance();
+  const recordingListener = (isRecording: boolean): void => {
+    recordingUtterance.alert = isRecording
+      ? a11y.responses.recordingStartedStringProperty
+      : a11y.responses.recordingStoppedStringProperty;
+    container.addAccessibleContextResponse(recordingUtterance);
+  };
+  model.audioSourceProperty.lazyLink(sourceListener);
+  model.isRecordingProperty.lazyLink(recordingListener);
+  container.disposeEmitter.addListener(() => {
+    model.audioSourceProperty.unlink(sourceListener);
+    model.isRecordingProperty.unlink(recordingListener);
+  });
+
+  return container;
 }
