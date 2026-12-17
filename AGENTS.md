@@ -55,6 +55,12 @@ the top-level `a11y` key in each locale JSON, via `StringManager.getA11yStrings(
 
 ## Compliance carve-outs
 
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
+
+## Design decisions
+
+Deliberate departures from fleet conventions, kept here to explain them. No Baton check reads this section; exemptions a check needs stay under Compliance carve-outs.
+
 - **AnalysisConstants separate module:** `src/preferences/AnalysisConstants.ts` stays beside the
   preferences model/query-parameters so those files can share FFT/LPC defaults without a cycle
   through root `WaveComposerConstants.ts` (which already covers fleet layout constants).
