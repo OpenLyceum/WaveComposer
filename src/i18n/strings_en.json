@@ -171,11 +171,6 @@
     "magma": "Magma",
     "grayscale": "Grayscale"
   },
-  "preferences": {
-    "fftSizeDescription": "Length of each analysis frame in samples. Larger sizes give finer frequency detail but slower time updates.",
-    "lpcOrderDescription": "Number of resonances modeled in the LPC spectral envelope. Higher values capture more formant detail; about 12 works well for speech.",
-    "windowDescription": "Shapes each frame's edges before the FFT to reduce spectral leakage. Hann is a good default; Blackman suppresses sidelobes more strongly."
-  },
   "readout": {
     "pitch": "Pitch (F0)",
     "note": "Note",
@@ -227,46 +222,54 @@
       "currentDetails": "Source: {{source}}, voiced at {{f0}} Hz, formants F1 {{f1}} Hz and F2 {{f2}} Hz. Display {{state}}.",
       "currentDetailsUnvoiced": "Source: {{source}}, no voiced formants detected. Display {{state}}."
     },
-    "displayState": {
-      "running": "running",
-      "frozen": "frozen"
-    },
-    "controls": {
-      "resetAll": "Reset All",
-      "freeze": "Freeze display",
-      "playAudio": "Play audio",
-      "partialFrequency": "Partial {{n}} frequency",
-      "partialAmplitude": "Partial {{n}} amplitude",
-      "partialPhase": "Partial {{n}} phase",
-      "presetHelpText": "Choose a wave preset such as beats, harmonic series, or square-ish wave.",
-      "partialFrequencyHelpText": "Set the frequency of this sine-wave partial in hertz.",
-      "partialAmplitudeHelpText": "Set the relative amplitude of this partial.",
-      "partialPhaseHelpText": "Shift the starting phase of this partial in degrees.",
-      "maxFrequencyHelpText": "Set the highest frequency shown on the spectrum and spectrogram.",
-      "timeWindowHelpText": "Set the width of the waveform display window in milliseconds.",
-      "pipeBoundaryHelpText": "Choose a string or pipe boundary model to compare standing-wave modes.",
-      "sourceHelpText": "Choose the live microphone, an instrument or voice preset, or a recording to analyze.",
-      "recordHelpText": "Record a short audio clip from the microphone to inspect and replay.",
-      "saveRecordingHelpText": "Download the selected recording as a WAV audio file.",
-      "startMicrophoneHelpText": "Start or stop live audio capture from the microphone.",
-      "freezeHelpText": "Pause live updates to inspect the current waveform and spectrum.",
-      "playAudioHelpText": "Listen to the composed wave or selected audio preset.",
-      "frequencyScaleHelpText": "Switch the frequency axis between linear and logarithmic spacing.",
-      "scrollSpeedHelpText": "Adjust how fast the spectrogram scrolls across the screen."
-    },
-    "responses": {
-      "displayFrozen": "Display frozen.",
-      "displayRunning": "Display running.",
-      "audioEnabled": "Audio playback on.",
-      "audioDisabled": "Audio playback off.",
-      "presetSelectedPattern": "Preset set to {{preset}}.",
-      "pipeBoundaryPattern": "Boundary model set to {{boundary}}.",
-      "sourceSelectedPattern": "Audio source set to {{source}}.",
-      "frequencyScaleLinear": "Frequency scale set to linear.",
-      "frequencyScaleLogarithmic": "Frequency scale set to logarithmic.",
-      "recordingStarted": "Recording started.",
-      "recordingStopped": "Recording stopped.",
-      "recordingSaved": "Recording saved as WAV."
+    "common": {
+      "displayState": {
+        "running": "running",
+        "frozen": "frozen"
+      },
+      "controls": {
+        "resetAll": "Reset All",
+        "freeze": "Freeze display",
+        "playAudio": "Play audio",
+        "partialFrequency": "Partial {{n}} frequency",
+        "partialAmplitude": "Partial {{n}} amplitude",
+        "partialPhase": "Partial {{n}} phase",
+        "presetHelpText": "Choose a wave preset such as beats, harmonic series, or square-ish wave.",
+        "partialFrequencyHelpText": "Set the frequency of this sine-wave partial in hertz.",
+        "partialAmplitudeHelpText": "Set the relative amplitude of this partial.",
+        "partialPhaseHelpText": "Shift the starting phase of this partial in degrees.",
+        "maxFrequencyHelpText": "Set the highest frequency shown on the spectrum and spectrogram.",
+        "timeWindowHelpText": "Set the width of the waveform display window in milliseconds.",
+        "pipeBoundaryHelpText": "Choose a string or pipe boundary model to compare standing-wave modes.",
+        "sourceHelpText": "Choose the live microphone, an instrument or voice preset, or a recording to analyze.",
+        "recordHelpText": "Record a short audio clip from the microphone to inspect and replay.",
+        "saveRecordingHelpText": "Download the selected recording as a WAV audio file.",
+        "startMicrophoneHelpText": "Start or stop live audio capture from the microphone.",
+        "freezeHelpText": "Pause live updates to inspect the current waveform and spectrum.",
+        "playAudioHelpText": "Listen to the composed wave or selected audio preset.",
+        "frequencyScaleHelpText": "Switch the frequency axis between linear and logarithmic spacing.",
+        "scrollSpeedHelpText": "Adjust how fast the spectrogram scrolls across the screen."
+      },
+      "responses": {
+        "displayFrozen": "Display frozen.",
+        "displayRunning": "Display running.",
+        "audioEnabled": "Audio playback on.",
+        "audioDisabled": "Audio playback off.",
+        "presetSelectedPattern": "Preset set to {{preset}}.",
+        "pipeBoundaryPattern": "Boundary model set to {{boundary}}.",
+        "sourceSelectedPattern": "Audio source set to {{source}}.",
+        "frequencyScaleLinear": "Frequency scale set to linear.",
+        "frequencyScaleLogarithmic": "Frequency scale set to logarithmic.",
+        "recordingStarted": "Recording started.",
+        "recordingStopped": "Recording stopped.",
+        "recordingSaved": "Recording saved as WAV."
+      }
     }
+  },
+  "preferences": {
+    "title": "Simulation",
+    "fftSizeDescription": "Length of each analysis frame in samples. Larger sizes give finer frequency detail but slower time updates.",
+    "lpcOrderDescription": "Number of resonances modeled in the LPC spectral envelope. Higher values capture more formant detail; about 12 works well for speech.",
+    "windowDescription": "Shapes each frame's edges before the FFT to reduce spectral leakage. Hann is a good default; Blackman suppresses sidelobes more strongly."
   }
 }

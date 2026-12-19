@@ -14,6 +14,7 @@
 import { CanvasLinePlot, ChartCanvasNode, type ChartTransform } from "scenerystack/bamboo";
 import { Range, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
+import { StringUtils } from "scenerystack/phetcommon";
 import { Node, Path, Rectangle, Text } from "scenerystack/scenery";
 import { StringManager } from "../../i18n/StringManager.js";
 import WaveComposerColors from "../../WaveComposerColors.js";
@@ -212,7 +213,7 @@ export class SpectrumNode extends Node {
         const x = this.chartTransform.modelToViewX(this.toChartX(freq));
         shape.moveTo(x, 0).lineTo(x, this.viewHeight);
         if (this.viewProperties.showModeNumbersProperty.value) {
-          const label = new Text(modeLabelPattern.replace("{{n}}", `${modeNumber}`), {
+          const label = new Text(StringUtils.fillIn(modeLabelPattern, { n: modeNumber }), {
             font: WaveComposerConstants.LABEL_FONT,
             fill: WaveComposerColors.harmonicMarkerColorProperty,
             centerX: x,

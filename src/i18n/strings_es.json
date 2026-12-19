@@ -171,11 +171,6 @@
     "magma": "Magma",
     "grayscale": "Escala de grises"
   },
-  "preferences": {
-    "fftSizeDescription": "Longitud de cada fotograma de análisis en muestras. Tamaños mayores dan un detalle de frecuencia más fino pero actualizaciones temporales más lentas.",
-    "lpcOrderDescription": "Número de resonancias modeladas en la envolvente espectral LPC. Valores más altos capturan más detalle de formantes; alrededor de 12 funciona bien para el habla.",
-    "windowDescription": "Da forma a los bordes de cada fotograma antes de la FFT para reducir la fuga espectral. Hann es un buen valor por defecto; Blackman suprime los lóbulos laterales con más fuerza."
-  },
   "readout": {
     "pitch": "Tono (F0)",
     "note": "Nota",
@@ -227,46 +222,54 @@
       "currentDetails": "Fuente: {{source}}, sonoro a {{f0}} Hz, formantes F1 {{f1}} Hz y F2 {{f2}} Hz. Pantalla {{state}}.",
       "currentDetailsUnvoiced": "Fuente: {{source}}, sin formantes sonoros detectados. Pantalla {{state}}."
     },
-    "displayState": {
-      "running": "en marcha",
-      "frozen": "congelada"
-    },
-    "controls": {
-      "resetAll": "Restablecer todo",
-      "freeze": "Congelar pantalla",
-      "playAudio": "Reproducir audio",
-      "partialFrequency": "Frecuencia del parcial {{n}}",
-      "partialAmplitude": "Amplitud del parcial {{n}}",
-      "partialPhase": "Fase del parcial {{n}}",
-      "presetHelpText": "Elige un preajuste de onda como batidos, serie armónica u onda tipo cuadrada.",
-      "partialFrequencyHelpText": "Ajusta la frecuencia de este parcial sinusoidal en hercios.",
-      "partialAmplitudeHelpText": "Ajusta la amplitud relativa de este parcial.",
-      "partialPhaseHelpText": "Desplaza la fase inicial de este parcial en grados.",
-      "maxFrequencyHelpText": "Ajusta la frecuencia máxima mostrada en el espectro y el espectrograma.",
-      "timeWindowHelpText": "Ajusta el ancho de la ventana de visualización de la forma de onda en milisegundos.",
-      "pipeBoundaryHelpText": "Elige un modelo de frontera de cuerda o tubo para comparar los modos de onda estacionaria.",
-      "sourceHelpText": "Elige el micrófono en vivo, un preajuste de instrumento o voz, o una grabación para analizar.",
-      "recordHelpText": "Graba un breve clip de audio desde el micrófono para inspeccionarlo y reproducirlo.",
-      "saveRecordingHelpText": "Descarga la grabación seleccionada como un archivo de audio WAV.",
-      "startMicrophoneHelpText": "Inicia o detiene la captura de audio en vivo desde el micrófono.",
-      "freezeHelpText": "Pausa las actualizaciones en vivo para inspeccionar la forma de onda y el espectro actuales.",
-      "playAudioHelpText": "Escucha la onda compuesta o el preajuste de audio seleccionado.",
-      "frequencyScaleHelpText": "Cambia el eje de frecuencia entre escala lineal y logarítmica.",
-      "scrollSpeedHelpText": "Ajusta qué tan rápido se desplaza el espectrograma por la pantalla."
-    },
-    "responses": {
-      "displayFrozen": "Pantalla congelada.",
-      "displayRunning": "Pantalla en marcha.",
-      "audioEnabled": "Reproducción de audio activada.",
-      "audioDisabled": "Reproducción de audio desactivada.",
-      "presetSelectedPattern": "Preajuste cambiado a {{preset}}.",
-      "pipeBoundaryPattern": "Modelo de frontera cambiado a {{boundary}}.",
-      "sourceSelectedPattern": "Fuente de audio cambiada a {{source}}.",
-      "frequencyScaleLinear": "Escala de frecuencia cambiada a lineal.",
-      "frequencyScaleLogarithmic": "Escala de frecuencia cambiada a logarítmica.",
-      "recordingStarted": "Grabación iniciada.",
-      "recordingStopped": "Grabación detenida.",
-      "recordingSaved": "Grabación guardada como WAV."
+    "common": {
+      "displayState": {
+        "running": "en marcha",
+        "frozen": "congelada"
+      },
+      "controls": {
+        "resetAll": "Restablecer todo",
+        "freeze": "Congelar pantalla",
+        "playAudio": "Reproducir audio",
+        "partialFrequency": "Frecuencia del parcial {{n}}",
+        "partialAmplitude": "Amplitud del parcial {{n}}",
+        "partialPhase": "Fase del parcial {{n}}",
+        "presetHelpText": "Elige un preajuste de onda como batidos, serie armónica u onda tipo cuadrada.",
+        "partialFrequencyHelpText": "Ajusta la frecuencia de este parcial sinusoidal en hercios.",
+        "partialAmplitudeHelpText": "Ajusta la amplitud relativa de este parcial.",
+        "partialPhaseHelpText": "Desplaza la fase inicial de este parcial en grados.",
+        "maxFrequencyHelpText": "Ajusta la frecuencia máxima mostrada en el espectro y el espectrograma.",
+        "timeWindowHelpText": "Ajusta el ancho de la ventana de visualización de la forma de onda en milisegundos.",
+        "pipeBoundaryHelpText": "Elige un modelo de frontera de cuerda o tubo para comparar los modos de onda estacionaria.",
+        "sourceHelpText": "Elige el micrófono en vivo, un preajuste de instrumento o voz, o una grabación para analizar.",
+        "recordHelpText": "Graba un breve clip de audio desde el micrófono para inspeccionarlo y reproducirlo.",
+        "saveRecordingHelpText": "Descarga la grabación seleccionada como un archivo de audio WAV.",
+        "startMicrophoneHelpText": "Inicia o detiene la captura de audio en vivo desde el micrófono.",
+        "freezeHelpText": "Pausa las actualizaciones en vivo para inspeccionar la forma de onda y el espectro actuales.",
+        "playAudioHelpText": "Escucha la onda compuesta o el preajuste de audio seleccionado.",
+        "frequencyScaleHelpText": "Cambia el eje de frecuencia entre escala lineal y logarítmica.",
+        "scrollSpeedHelpText": "Ajusta qué tan rápido se desplaza el espectrograma por la pantalla."
+      },
+      "responses": {
+        "displayFrozen": "Pantalla congelada.",
+        "displayRunning": "Pantalla en marcha.",
+        "audioEnabled": "Reproducción de audio activada.",
+        "audioDisabled": "Reproducción de audio desactivada.",
+        "presetSelectedPattern": "Preajuste cambiado a {{preset}}.",
+        "pipeBoundaryPattern": "Modelo de frontera cambiado a {{boundary}}.",
+        "sourceSelectedPattern": "Fuente de audio cambiada a {{source}}.",
+        "frequencyScaleLinear": "Escala de frecuencia cambiada a lineal.",
+        "frequencyScaleLogarithmic": "Escala de frecuencia cambiada a logarítmica.",
+        "recordingStarted": "Grabación iniciada.",
+        "recordingStopped": "Grabación detenida.",
+        "recordingSaved": "Grabación guardada como WAV."
+      }
     }
+  },
+  "preferences": {
+    "title": "Simulación",
+    "fftSizeDescription": "Longitud de cada fotograma de análisis en muestras. Tamaños mayores dan un detalle de frecuencia más fino pero actualizaciones temporales más lentas.",
+    "lpcOrderDescription": "Número de resonancias modeladas en la envolvente espectral LPC. Valores más altos capturan más detalle de formantes; alrededor de 12 funciona bien para el habla.",
+    "windowDescription": "Da forma a los bordes de cada fotograma antes de la FFT para reducir la fuga espectral. Hann es un buen valor por defecto; Blackman suprime los lóbulos laterales con más fuerza."
   }
 }

@@ -22,7 +22,7 @@ function descriptionText(stringProperty: TReadOnlyProperty<string>): Text {
 
 function createFftSizePreferenceControl(fftSizeProperty: NumberProperty, listParent: Node): Node {
   const controls = StringManager.getInstance().getControlStrings();
-  const preferences = StringManager.getInstance().getPreferencesStrings();
+  const preferences = StringManager.getInstance().getPreferences();
 
   const comboBoxItems = FFT_SIZE_VALUES.map((size) => ({
     value: size,
@@ -42,7 +42,7 @@ function createFftSizePreferenceControl(fftSizeProperty: NumberProperty, listPar
 
 function createLpcOrderPreferenceControl(lpcOrderProperty: NumberProperty): Node {
   const controls = StringManager.getInstance().getControlStrings();
-  const preferences = StringManager.getInstance().getPreferencesStrings();
+  const preferences = StringManager.getInstance().getPreferences();
 
   const slider = new NumberControl(controls.lpcOrderStringProperty, lpcOrderProperty, LPC_ORDER_RANGE, {
     accessibleName: controls.lpcOrderStringProperty,
@@ -68,7 +68,7 @@ function createLpcOrderPreferenceControl(lpcOrderProperty: NumberProperty): Node
 
 function createWindowPreferenceControl(windowTypeProperty: Property<WindowType>, listParent: Node): Node {
   const controls = StringManager.getInstance().getControlStrings();
-  const preferences = StringManager.getInstance().getPreferencesStrings();
+  const preferences = StringManager.getInstance().getPreferences();
   const windowStrings = StringManager.getInstance().getWindowStrings();
 
   const windowLabels: Record<WindowType, TReadOnlyProperty<string>> = {
