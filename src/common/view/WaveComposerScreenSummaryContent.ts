@@ -24,7 +24,7 @@ type DisposableStringProperty = TReadOnlyProperty<string> & { dispose(): void };
 
 /** Reactive localized display state ("running" / "frozen") for screen summaries. */
 export function createDisplayStateProperty(model: BaseAnalysisModel): DisposableStringProperty {
-  const displayState = StringManager.getInstance().getA11yStrings().displayState;
+  const displayState = StringManager.getInstance().getA11yStrings().common.displayState;
   return new DerivedProperty(
     [model.isFrozenProperty, displayState.runningStringProperty, displayState.frozenStringProperty],
     (isFrozen, running, frozen) => (isFrozen ? frozen : running),

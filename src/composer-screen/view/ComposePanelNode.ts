@@ -41,7 +41,7 @@ const DEGREES_PER_RADIAN = 180 / Math.PI;
 export class ComposePanelNode extends Panel {
   public constructor(model: ComposerModel, listParent: Node) {
     const compose = StringManager.getInstance().getComposeStrings();
-    const a11y = StringManager.getInstance().getA11yStrings();
+    const a11y = StringManager.getInstance().getA11yStrings().common;
     const a11yControls = a11y.controls;
 
     const presetLabels: Record<ComposePreset, TReadOnlyProperty<string>> = {

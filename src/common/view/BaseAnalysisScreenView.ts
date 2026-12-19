@@ -43,7 +43,7 @@ export class BaseAnalysisScreenView extends ScreenView {
       },
       right: this.layoutBounds.maxX - WaveComposerConstants.SCREEN_MARGIN,
       bottom: this.layoutBounds.maxY - WaveComposerConstants.SCREEN_MARGIN,
-      accessibleName: StringManager.getInstance().getA11yStrings().controls.resetAllStringProperty,
+      accessibleName: StringManager.getInstance().getA11yStrings().common.controls.resetAllStringProperty,
     });
     this.addChild(this.resetAllButton);
     return this.resetAllButton;

@@ -36,7 +36,7 @@ export function createSourceSelector(
   const instrumentStrings = StringManager.getInstance().getPresetStrings();
   const voiceStrings = StringManager.getInstance().getVoicePresetStrings();
   const controls = StringManager.getInstance().getControlStrings();
-  const a11y = StringManager.getInstance().getA11yStrings();
+  const a11y = StringManager.getInstance().getA11yStrings().common;
 
   const captionByPresetId = new Map(
     catalog.map((entry) => [

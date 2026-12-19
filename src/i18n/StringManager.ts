@@ -128,7 +128,7 @@ export class StringManager {
   }
 
   /** Preferences-dialog descriptions for shared analysis settings. */
-  public getPreferencesStrings() {
+  public getPreferences() {
     return stringProperties.preferences;
   }
 
