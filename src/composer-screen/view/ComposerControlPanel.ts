@@ -39,7 +39,7 @@ export class ComposerControlPanel extends Panel {
       [PipeBoundary.CLOSED_PIPE]: physics.closedPipeStringProperty,
     };
 
-    const a11y = StringManager.getInstance().getA11yStrings();
+    const a11y = StringManager.getInstance().getA11yStrings().common;
     const a11yControls = a11y.controls;
     const a11yResponses = a11y.responses;
 
