@@ -1,9 +1,8 @@
-# Implementation Notes - Wave Composer
+# Wave Composer — Implementation Notes
 
-Developer-facing notes on the architecture. The DSP pipeline is documented for educators in
-[model.md](./model.md).
+Notes for maintainers. The DSP pipeline is documented for educators in [model.md](./model.md).
 
-## Architecture Overview
+## Architecture
 
 Wave Composer is a three-screen SceneryStack sim. Each screen owns an isolated model extending
 `BaseAnalysisModel` (separate audio source, recordings, and analysis outputs). Inactive screens pause
@@ -14,7 +13,7 @@ src/common/model/
   ├─ BaseAnalysisModel.ts        per-screen audio + settings + step() → VoiceAnalyzer
   ├─ VoiceAnalyzer.ts            orchestrates one frame: YIN, FFT, LPC, cepstrum, HNR
   ├─ CompositionState.ts         Composer harmonic partials (Composer screen)
-  ├─ HarmonicChartModel.ts / PipeBoundary.ts
+  ├─ HarmonicChartModel.ts       SpectrumChartModel / HarmonicChartModel interfaces; PipeBoundary.ts
   ├─ dsp/
   │   ├─ Fft.ts, WindowFunction.ts, SignalUtils.ts, Decimator.ts
   │   ├─ LinearPredictor.ts, FormantAnalyzer.ts, Autocorrelation.ts
@@ -25,8 +24,7 @@ src/common/model/
       ├─ MicrophoneInput.ts, RecordedAudioSource.ts, AudioFileFrameSource.ts
       ├─ PresetGenerator.ts, SyntheticWebAudioSource.ts, SyntheticFrameSource.ts
       ├─ ComposableFrameSource.ts, MonitoredAudioSource.ts, BufferPlaybackSource.ts
-      ├─ presetCatalog.ts, presetAssets.ts, voicePresets.ts, WavEncoder.ts
-      └─ presets.ts
+      └─ presetCatalog.ts (INSTRUMENT_ / VOICE_PRESET_CATALOG), presetAssets.ts, presets.ts, …
 
 src/common/view/
   ├─ BaseAnalysisScreenView.ts   shared shell, start/stop, reset
@@ -48,7 +46,8 @@ src/voice-screen/
 
 src/preferences/ WaveComposerPreferencesModel, WaveComposerPreferencesNode, AnalysisConstants,
                  AnalysisPreferenceControls, ColormapPreferenceControl, waveComposerQueryParameters
-src/assets/audio/              bundled .ogg / .wav / .mp3 presets (see CREDITS.md)
+src/assets/audio/              bundled recordings (sources in CREDITS.md; refresh with
+                               scripts/download-preset-audio.sh)
 ```
 
 Charts use **frequency/time/formant axes**, not spatial model-view transforms. Layout constants live
@@ -72,8 +71,16 @@ in `src/WaveComposerConstants.ts` and `src/preferences/AnalysisConstants.ts`.
   `stop()` arrives mid-startup, and stops all media tracks if `audioContext.resume()` or graph setup
   throws. Presets use `AudioFileFrameSource` or `createSyntheticSource()` when assets are missing,
   with checked localization key lookups in `presetCatalog.ts`.
-- **Formant path decimation.** LPC branch decimates toward ~11 kHz (`FORMANT_LPC_RATE_HZ`) to match
-  reference voice-analysis practice (see comments in `VoiceAnalyzer.ts`).
+- **Formant path decimation.** The LPC branch decimates to 11 025 Hz (`FORMANT_LPC_RATE_HZ`) so a
+  12th-order model spends its poles on the 0–5 kHz formant region, as in reference voice-analysis
+  practice (see comments in `VoiceAnalyzer.ts`).
+- **Per-screen pitch band.** `BaseAnalysisModel.f0SearchRangeHz` is 60–800 Hz (voice);
+  `AnalyzerModel` overrides it to 60–5000 Hz so whistles and piccolo notes are tracked instead of
+  being reported as sub-harmonics. Each model also chooses its source catalog
+  (`INSTRUMENT_PRESET_CATALOG` vs `VOICE_PRESET_CATALOG`); Composer has only its synthesizer.
+- **Stable vs raw pitch.** `PitchStabilizer` feeds `stableF0Property`, which drives every label and
+  overlay that is numbered by harmonic; frame-by-frame charts read the raw `f0Property`. Do not point
+  the mode labels at the raw value: one octave-error frame renumbers the whole chart.
 - **View-only overlay state.** `ComposerViewProperties` / `AnalyzerViewProperties` hold chart toggles
   separate from the DSP model.
 - **Screen scope.** The Analyzer screen is for music and instruments: it shows the spectrogram,
@@ -101,45 +108,39 @@ in `src/WaveComposerConstants.ts` and `src/preferences/AnalysisConstants.ts`.
   Partials a preset leaves off keep a non-zero `STANDBY_AMPLITUDE`: switching one on must do
   something audible.
 
-## Model / view design
+## Model / view connection
 
-- `BaseAnalysisModel.step(dt)` pulls frames from the active source when listening, runs
-  `voiceAnalyzer.analyze()`, writes `f0Property`, `formantsProperty`, spectrum buffers exposed to views.
-- Spectrogram colour comes from user colormap preference, not hardcoded UI colors (`WaveComposerColors`
-  for chrome only).
-- `SourceSelector.dispose()` cleans up source-switch listeners when used in dynamic contexts.
-- Controls and graphics expose localized `accessibleName` strings (including `AnalyzerControlPanel`,
-  `CompactNumberControl`, and `AnalysisPreferenceControls`).
+- `BaseAnalysisModel.step(dt)` returns early when there is no active source or the display is
+  frozen; otherwise it pulls one frame, runs `VoiceAnalyzer.analyze()`, writes `f0Property`,
+  `formantsProperty`, `hnrProperty`, `cppProperty` and the stabilizer, then fires
+  `frameProcessedEmitter`. Charts repaint from that emitter and the analyzer's reused buffers rather
+  than from per-bin Properties.
+- `linkAnalysisModelToScreenActive()` (called in each `*Screen.ts`) suspends a screen's audio when
+  it is hidden and resumes it on return, so only the visible screen consumes audio.
+- Spectrogram colour comes from the colormap preference; `WaveComposerColors` covers chrome only.
+- Nearly everything lives for the sim's lifetime. The one rebuild path is `SourceSelector`, which
+  disposes its combo box and the cached labels of deleted recordings whenever the source list
+  changes (for example after Reset All).
 
-## Disposal conventions
+## Accessibility
 
-Most audio nodes and Property links live for the app lifetime. `MicrophoneInput` and recording sources
-are stopped on screen deactivate (handled in screen active linking), and failed or superseded
-`MicrophoneInput.start()` attempts immediately stop their acquired `MediaStream` tracks (covered in
-`tests/memory-leak.test.ts`). If adding removable chart nodes or source panels, follow fleet WeakRef
-dispose tests.
+Each screen registers `WaveComposerScreenSummaryContent` with its own `a11y` subgroup and a live
+`DerivedProperty` over that screen's model. Controls (`AnalyzerControlPanel`,
+`CompactNumberControl`, `AnalysisPreferenceControls`, …) take localized `accessibleName`s. The
+keyboard help (`WaveComposerKeyboardHelpContent`) lists only the standard slider, combo-box and
+basic-action sections; the sim has no custom hotkeys.
 
 ## Testing
 
-Requires Node ≥ 26 (`engines.node: ">=26"`).
-
-- `npm test` (Vitest with `--expose-gc`):
-  - `tests/analyzer-screen/model/AnalyzerModel.test.ts`, `tests/common/model/BaseAnalysisModel.test.ts`,
-    `tests/common/model/VoiceAnalyzer.test.ts` — screen and end-to-end frame analysis on synthetic signals
-  - `tests/common/model/dsp/` — `Decimator`, `Fft`, `FormantAnalyzer`, `LinearPredictor`, `NoteUtils`,
-    `PitchStabilizer`, `PolynomialRootFinder`, `VoiceQuality`, `WindowFunction`, `YinPitchDetector`
-  - `tests/common/model/audio/` — `ComposableFrameSource`, `SyntheticWebAudioSource`
-  - `tests/memory-leak.test.ts` — fleet WeakRef/GC regression plus `MicrophoneInput` startup-failure
-    track-release checks
-- `npm run test:soak` — headless (`tests/soak/headless.soak.ts` via `vitest.soak.config.ts`) and
-  browser (`tests/soak/browser.spec.ts`) leak soaks
-- `npm run test:fuzz` (`test:fuzz:quick` / `test:fuzz:long`) — Playwright fuzz smoke
-  (`tests/fuzz/fuzz.spec.ts`)
-- `npm run test:architecture` — `tests/architecture.node-test.ts` and
-  `tests/biome-plugins.node-test.ts`
-
-## Multi-screen simulations
-
-Three screens with shared preferences and parallel model instances; see
-[SceneryStackTemplate `doc/multi-screen.md`](https://github.com/OpenLyceum/SceneryStackTemplate/blob/main/doc/multi-screen.md)
-for the pattern used in `main.ts` (pre-built models passed into Screen constructors).
+- `tests/common/model/dsp/` — one file per DSP module (`Fft`, `WindowFunction`, `Decimator`,
+  `LinearPredictor`, `FormantAnalyzer`, `PolynomialRootFinder`, `YinPitchDetector`,
+  `PitchStabilizer`, `VoiceQuality`, `NoteUtils`), checked against synthetic signals with known
+  answers.
+- `tests/common/model/VoiceAnalyzer.test.ts`, `BaseAnalysisModel.test.ts` and
+  `tests/analyzer-screen/model/AnalyzerModel.test.ts` — end-to-end frame analysis and the
+  Analyzer's wider pitch band.
+- `tests/common/model/audio/` — `ComposableFrameSource`, `SyntheticWebAudioSource`.
+- `tests/memory-leak.test.ts` — the models have no `dispose()`, so this file uses create/drop
+  collection checks for the screen models and DSP helpers, plus
+  `MicrophoneInput` start-failure tests that confirm acquired media tracks are stopped. It drives a
+  fake shared `AudioContext`.
