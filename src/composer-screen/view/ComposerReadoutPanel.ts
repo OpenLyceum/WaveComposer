@@ -7,6 +7,7 @@
 
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { roundSymmetric, toFixed } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { GridBox, type Node, Text, VBox } from "scenerystack/scenery";
 import { Panel } from "scenerystack/sun";
 import { noteNameFromFrequency } from "../../common/model/dsp/NoteUtils.js";
@@ -32,17 +33,24 @@ export class ComposerReadoutPanel extends Panel {
     // The composition's own fundamental, not the analyzed one: here the user sets
     // the partials, so the exact value is already known and follows the sliders
     // with no detector lag.
-    const fundamentalValue = DerivedProperty.deriveAny(partialDependencies, () => {
-      const f0 = model.getFundamentalHz();
-      return f0 > 0 ? `${roundSymmetric(f0)} Hz` : EMPTY;
-    });
+    const fundamentalValue = DerivedProperty.deriveAny(
+      [...partialDependencies, readout.hertzPatternStringProperty],
+      () => {
+        const f0 = model.getFundamentalHz();
+        return f0 > 0
+          ? StringUtils.fillIn(readout.hertzPatternStringProperty.value, { value: roundSymmetric(f0) })
+          : EMPTY;
+      },
+    );
     const noteValue = DerivedProperty.deriveAny(
       partialDependencies,
       () => noteNameFromFrequency(model.getFundamentalHz()) || EMPTY,
     );
-    const beatValue = DerivedProperty.deriveAny(partialDependencies, () => {
+    const beatValue = DerivedProperty.deriveAny([...partialDependencies, readout.hertzPatternStringProperty], () => {
       const beatHz = model.getBeatRateHz();
-      return beatHz > 0 ? `${toFixed(beatHz, 1)} Hz` : EMPTY;
+      return beatHz > 0
+        ? StringUtils.fillIn(readout.hertzPatternStringProperty.value, { value: toFixed(beatHz, 1) })
+        : EMPTY;
     });
     const partialCountValue = DerivedProperty.deriveAny(partialDependencies, () => {
       const count = model.composition.partials.filter(

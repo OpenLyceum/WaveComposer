@@ -97,7 +97,7 @@
     "snare": "Caisse claire",
     "timpani": "Timbales",
     "cymbals": "Cymbales",
-    "recording": "Enregistrement",
+    "recordingPattern": "Enregistrement {{index}}",
     "microphoneCaption": "Entrée en direct",
     "clarinetCaption": "Harmoniques impaires (tube cylindrique)",
     "fluteCaption": "Son pur / harmoniques faibles",
@@ -181,7 +181,11 @@
     "cpp": "CPP",
     "level": "Niveau",
     "voiced": "Voisé",
-    "unvoiced": "Non voisé"
+    "unvoiced": "Non voisé",
+    "hertzPattern": "{{value}} Hz",
+    "decibelPattern": "{{value}} dB",
+    "noteCentsPattern": "{{note}} {{cents}} ¢",
+    "formantFrequencyPattern": "{{formant}} {{frequency}}"
   },
   "axis": {
     "frequency": "Fréquence (Hz)",

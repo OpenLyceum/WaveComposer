@@ -67,7 +67,9 @@ export function createSourceSelector(
     let label = recordingLabelCache.get(value);
     if (!label) {
       const index = model.getRecording(value)?.index ?? 0;
-      label = new DerivedProperty([instrumentStrings.recordingStringProperty], (text) => `${text} ${index}`);
+      label = new DerivedProperty([instrumentStrings.recordingPatternStringProperty], (pattern) =>
+        StringUtils.fillIn(pattern, { index }),
+      );
       recordingLabelCache.set(value, label);
     }
     return label;

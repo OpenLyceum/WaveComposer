@@ -10,6 +10,7 @@
  * SceneryStackTemplate/src/sim-screen/view/SimScreenSummaryContent.ts.
  */
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import { StringManager } from "../../i18n/StringManager.js";
 import { AudioSource, type BaseAnalysisModel } from "../model/BaseAnalysisModel.js";
@@ -48,7 +49,7 @@ export function createSourceNameProperty(model: BaseAnalysisModel): DisposableSt
       model.audioSourceProperty,
       model.recordings.lengthProperty,
       instrumentStrings.microphoneStringProperty,
-      instrumentStrings.recordingStringProperty,
+      instrumentStrings.recordingPatternStringProperty,
       ...nameByPresetId.values(),
     ],
     () => {
@@ -61,7 +62,7 @@ export function createSourceNameProperty(model: BaseAnalysisModel): DisposableSt
         return preset.value;
       }
       const index = model.getRecording(value)?.index ?? 0;
-      return `${instrumentStrings.recordingStringProperty.value} ${index}`;
+      return StringUtils.fillIn(instrumentStrings.recordingPatternStringProperty.value, { index });
     },
   );
 }

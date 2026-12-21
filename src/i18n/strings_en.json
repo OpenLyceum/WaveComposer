@@ -97,7 +97,7 @@
     "snare": "Snare Drum",
     "timpani": "Timpani",
     "cymbals": "Cymbals",
-    "recording": "Recording",
+    "recordingPattern": "Recording {{index}}",
     "microphoneCaption": "Live input",
     "clarinetCaption": "Odd harmonics (cylindrical bore)",
     "fluteCaption": "Pure tone / weak overtones",
@@ -181,7 +181,11 @@
     "cpp": "CPP",
     "level": "Level",
     "voiced": "Voiced",
-    "unvoiced": "Unvoiced"
+    "unvoiced": "Unvoiced",
+    "hertzPattern": "{{value}} Hz",
+    "decibelPattern": "{{value}} dB",
+    "noteCentsPattern": "{{note}} {{cents}}¢",
+    "formantFrequencyPattern": "{{formant}} {{frequency}}"
   },
   "axis": {
     "frequency": "Frequency (Hz)",

@@ -6,6 +6,7 @@
  */
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { roundSymmetric } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, type Node, Rectangle, Text, VBox } from "scenerystack/scenery";
 import { ArrowNode } from "scenerystack/scenery-phet";
 import { Panel } from "scenerystack/sun";
@@ -26,9 +27,21 @@ export class SourceFilterDiagramNode extends Panel {
     const filterBox = labeledBox(physics.vocalTractStringProperty, WaveComposerColors.lpcEnvelopeColorProperty);
     const outputBox = labeledBox(physics.resonanceStringProperty, WaveComposerColors.accentColorProperty);
 
-    const f1Label = formantResonanceLabel(readout.formant1StringProperty, model.f1FrequencyProperty);
-    const f2Label = formantResonanceLabel(readout.formant2StringProperty, model.f2FrequencyProperty);
-    const f3Label = formantResonanceLabel(readout.formant3StringProperty, model.f3FrequencyProperty);
+    const f1Label = formantResonanceLabel(
+      readout.formant1StringProperty,
+      model.f1FrequencyProperty,
+      readout.formantFrequencyPatternStringProperty,
+    );
+    const f2Label = formantResonanceLabel(
+      readout.formant2StringProperty,
+      model.f2FrequencyProperty,
+      readout.formantFrequencyPatternStringProperty,
+    );
+    const f3Label = formantResonanceLabel(
+      readout.formant3StringProperty,
+      model.f3FrequencyProperty,
+      readout.formantFrequencyPatternStringProperty,
+    );
 
     const filterDetail = new VBox({
       align: "center",
@@ -119,9 +132,10 @@ function labeledBox(label: TReadOnlyProperty<string>, fill: import("scenerystack
 function formantResonanceLabel(
   nameProperty: TReadOnlyProperty<string>,
   frequencyProperty: TReadOnlyProperty<number>,
+  patternProperty: TReadOnlyProperty<string>,
 ): Node {
-  const textProperty = new DerivedProperty([nameProperty, frequencyProperty], (name, hz) =>
-    hz > 0 ? `${name} ${roundSymmetric(hz)}` : name,
+  const textProperty = new DerivedProperty([nameProperty, frequencyProperty, patternProperty], (name, hz, pattern) =>
+    hz > 0 ? StringUtils.fillIn(pattern, { formant: name, frequency: roundSymmetric(hz) }) : name,
   );
   return new Text(textProperty, { font: WaveComposerConstants.LABEL_FONT, fill: WaveComposerColors.textColorProperty });
 }

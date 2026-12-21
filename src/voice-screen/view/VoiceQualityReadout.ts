@@ -8,6 +8,7 @@
 
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { roundSymmetric, toFixed } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { Circle, type Color, GridBox, HBox, type Node, Text, VBox } from "scenerystack/scenery";
 import { Panel } from "scenerystack/sun";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -41,22 +42,27 @@ export class VoiceQualityReadout extends Panel {
       ],
     });
 
-    const db = (n: number, valid: boolean): string => (valid ? `${toFixed(n, 1)} dB` : EMPTY);
+    const db = (n: number, valid: boolean, pattern: string): string =>
+      valid ? StringUtils.fillIn(pattern, { value: toFixed(n, 1) }) : EMPTY;
     // Pitch and note read the model's slow readout pitch: the per-frame estimate
     // changes faster than the numbers can be read. Cents deviation stays here -
     // singing on pitch is the point of this screen - and rides the same clock.
-    const pitchValueProperty = new DerivedProperty([model.stableF0Property], (f0) =>
-      f0 > 0 ? `${roundSymmetric(f0)} Hz` : EMPTY,
+    const pitchValueProperty = new DerivedProperty(
+      [model.stableF0Property, readout.hertzPatternStringProperty],
+      (f0, pattern) => (f0 > 0 ? StringUtils.fillIn(pattern, { value: roundSymmetric(f0) }) : EMPTY),
     );
     const noteValueProperty = new DerivedProperty(
-      [model.stableF0Property, model.noteNameProperty, model.centsProperty],
-      (f0, note, cents) => (f0 > 0 && note ? `${note} ${cents >= 0 ? "+" : ""}${cents}¢` : EMPTY),
+      [model.stableF0Property, model.noteNameProperty, model.centsProperty, readout.noteCentsPatternStringProperty],
+      (f0, note, cents, pattern) =>
+        f0 > 0 && note ? StringUtils.fillIn(pattern, { note, cents: `${cents >= 0 ? "+" : ""}${cents}` }) : EMPTY,
     );
-    const hnrValueProperty = new DerivedProperty([model.hnrProperty, model.isVoicedProperty], (v, voiced) =>
-      db(v, voiced),
+    const hnrValueProperty = new DerivedProperty(
+      [model.hnrProperty, model.isVoicedProperty, readout.decibelPatternStringProperty],
+      db,
     );
-    const cppValueProperty = new DerivedProperty([model.cppProperty, model.isVoicedProperty], (v, voiced) =>
-      db(v, voiced),
+    const cppValueProperty = new DerivedProperty(
+      [model.cppProperty, model.isVoicedProperty, readout.decibelPatternStringProperty],
+      db,
     );
 
     const grid = new GridBox({

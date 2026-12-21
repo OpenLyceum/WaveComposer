@@ -97,7 +97,7 @@
     "snare": "Tambor redoblante",
     "timpani": "Timbales",
     "cymbals": "Platillos",
-    "recording": "Grabación",
+    "recordingPattern": "Grabación {{index}}",
     "microphoneCaption": "Entrada en vivo",
     "clarinetCaption": "Armónicos impares (tubo cilíndrico)",
     "fluteCaption": "Tono puro / armónicos débiles",
@@ -181,7 +181,11 @@
     "cpp": "CPP",
     "level": "Nivel",
     "voiced": "Sonoro",
-    "unvoiced": "Sordo"
+    "unvoiced": "Sordo",
+    "hertzPattern": "{{value}} Hz",
+    "decibelPattern": "{{value}} dB",
+    "noteCentsPattern": "{{note}} {{cents}}¢",
+    "formantFrequencyPattern": "{{formant}} {{frequency}}"
   },
   "axis": {
     "frequency": "Frecuencia (Hz)",

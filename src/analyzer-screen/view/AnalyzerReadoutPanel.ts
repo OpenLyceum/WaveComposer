@@ -10,6 +10,7 @@
 
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { roundSymmetric } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { GridBox, HBox, Node, Rectangle, Text, VBox } from "scenerystack/scenery";
 import { Panel } from "scenerystack/sun";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -28,9 +29,10 @@ export class AnalyzerReadoutPanel extends Panel {
     const panelStrings = StringManager.getInstance().getPanelStrings();
 
     // ── Numeric rows ──────────────────────────────────────────────────────────
-    const hz = (n: number): string => (n > 0 ? `${roundSymmetric(n)} Hz` : EMPTY);
-
-    const pitchValueProperty = new DerivedProperty([model.stableF0Property], hz);
+    const pitchValueProperty = new DerivedProperty(
+      [model.stableF0Property, readout.hertzPatternStringProperty],
+      (f0, pattern) => (f0 > 0 ? StringUtils.fillIn(pattern, { value: roundSymmetric(f0) }) : EMPTY),
+    );
     // A note name only means something once a pitch was actually found.
     const noteValueProperty = new DerivedProperty([model.stableF0Property, model.noteNameProperty], (f0, note) =>
       f0 > 0 && note ? note : EMPTY,
