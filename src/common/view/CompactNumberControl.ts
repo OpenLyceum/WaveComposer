@@ -15,6 +15,7 @@ import { NumberControl, type NumberControlOptions } from "scenerystack/scenery-p
 import { Tandem } from "scenerystack/tandem";
 import WaveComposerColors from "../../WaveComposerColors.js";
 import { WaveComposerConstants } from "../../WaveComposerConstants.js";
+import { createVoicingLayout } from "./voicing.js";
 
 const DEFAULT_TRACK_SIZE = new Dimension2(84, 3);
 const DEFAULT_THUMB_SIZE = new Dimension2(11, 20);
@@ -43,7 +44,7 @@ export function createCompactNumberControl(
 
   return new NumberControl(title, property, range, {
     accessibleName: title,
-    layoutFunction: (titleNode, numberDisplay, slider, decrementButton, incrementButton) => {
+    layoutFunction: createVoicingLayout((titleNode, numberDisplay, slider, decrementButton, incrementButton) => {
       if (rowWidth !== undefined) {
         slider.mutateLayoutOptions({ stretch: true });
       }
@@ -58,7 +59,7 @@ export function createCompactNumberControl(
           ...(incrementButton ? [incrementButton] : []),
         ],
       });
-    },
+    }),
     titleNodeOptions: { font: WaveComposerConstants.LABEL_FONT, fill: WaveComposerColors.textColorProperty },
     arrowButtonOptions: { scale: 0.62 },
     tandem: Tandem.OPT_OUT,

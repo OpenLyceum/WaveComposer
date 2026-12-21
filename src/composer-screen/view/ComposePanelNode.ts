@@ -13,12 +13,12 @@
 import { PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Range, roundSymmetric } from "scenerystack/dot";
 import { StringUtils } from "scenerystack/phetcommon";
-import { AlignGroup, Circle, HBox, Line, type Node, Text, VBox } from "scenerystack/scenery";
+import { AlignGroup, Circle, HBox, Line, type Node, Text, VBox, Voicing } from "scenerystack/scenery";
 import { Checkbox, ComboBox, Panel } from "scenerystack/sun";
 import { Tandem } from "scenerystack/tandem";
-import { Utterance } from "scenerystack/utterance-queue";
 import { ComposePreset, ComposePresetValues } from "../../common/model/CompositionState.js";
 import { createCompactNumberControl } from "../../common/view/CompactNumberControl.js";
+import { announceContextResponse } from "../../common/view/voicing.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import WaveComposerColors, { PARTIAL_COLOR_PROPERTIES } from "../../WaveComposerColors.js";
 import { WaveComposerConstants } from "../../WaveComposerConstants.js";
@@ -38,7 +38,7 @@ const PHASE_RANGE = new Range(0, 2 * Math.PI);
 const PHASE_STEP_RAD = Math.PI / 12;
 const DEGREES_PER_RADIAN = 180 / Math.PI;
 
-export class ComposePanelNode extends Panel {
+export class ComposePanelNode extends Voicing(Panel) {
   public constructor(model: ComposerModel, listParent: Node) {
     const compose = StringManager.getInstance().getComposeStrings();
     const a11y = StringManager.getInstance().getA11yStrings().common;
@@ -182,12 +182,13 @@ export class ComposePanelNode extends Panel {
       align: "left",
     });
 
-    const presetUtterance = new Utterance();
+    // Only the controls inside this panel are interactive.
+    this.interactiveHighlightEnabled = false;
     const presetListener = (preset: ComposePreset): void => {
-      presetUtterance.alert = StringUtils.fillIn(a11y.responses.presetSelectedPatternStringProperty.value, {
+      const response = StringUtils.fillIn(a11y.responses.presetSelectedPatternStringProperty.value, {
         preset: presetLabels[preset].value,
       });
-      this.addAccessibleContextResponse(presetUtterance);
+      announceContextResponse(this, response);
     };
     model.composition.presetProperty.lazyLink(presetListener);
     this.disposeEmitter.addListener(() => {

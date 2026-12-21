@@ -22,6 +22,7 @@ import { Tandem } from "scenerystack/tandem";
 import { AudioSource } from "../../common/model/BaseAnalysisModel.js";
 import { FrequencyScale, FrequencyScaleValues } from "../../common/view/FrequencyScale.js";
 import { createSourceSelector } from "../../common/view/SourceSelector.js";
+import { createVoicingLayout } from "../../common/view/voicing.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import WaveComposerColors from "../../WaveComposerColors.js";
 import { WaveComposerConstants } from "../../WaveComposerConstants.js";
@@ -221,6 +222,7 @@ function makeNumberControl(
     ...(accessibleHelpText ? { accessibleHelpText } : {}),
     delta,
     titleNodeOptions: { font: WaveComposerConstants.LABEL_FONT, fill: WaveComposerColors.textColorProperty },
+    layoutFunction: createVoicingLayout(),
     numberDisplayOptions: {
       valuePattern: `{{value}}${unit}`,
       decimalPlaces,

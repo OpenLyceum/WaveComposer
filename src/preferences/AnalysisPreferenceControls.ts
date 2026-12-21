@@ -12,6 +12,7 @@ import { NumberControl } from "scenerystack/scenery-phet";
 import { ComboBox } from "scenerystack/sun";
 import { Tandem } from "scenerystack/tandem";
 import { WINDOW_TYPE_VALUES, type WindowType } from "../common/model/dsp/WindowFunction.js";
+import { createVoicingLayout } from "../common/view/voicing.js";
 import { StringManager } from "../i18n/StringManager.js";
 import { FFT_SIZE_VALUES, LPC_ORDER_RANGE } from "./AnalysisConstants.js";
 import type { WaveComposerPreferencesModel } from "./WaveComposerPreferencesModel.js";
@@ -48,6 +49,7 @@ function createLpcOrderPreferenceControl(lpcOrderProperty: NumberProperty): Node
     accessibleName: controls.lpcOrderStringProperty,
     delta: 1,
     titleNodeOptions: PreferencesDialogConstants.CONTROL_LABEL_OPTIONS,
+    layoutFunction: createVoicingLayout(),
     numberDisplayOptions: {
       valuePattern: "{{value}}",
       textOptions: PreferencesDialogConstants.PANEL_SECTION_CONTENT_OPTIONS,

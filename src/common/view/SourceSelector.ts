@@ -8,16 +8,17 @@
  */
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { StringUtils } from "scenerystack/phetcommon";
-import { HBox, Node, Text, VBox } from "scenerystack/scenery";
+import { HBox, type Node, Text, VBox, Voicing, VoicingNode } from "scenerystack/scenery";
 import { ButtonNode, ComboBox, type ComboBoxOptions, TextPushButton } from "scenerystack/sun";
 import { Tandem } from "scenerystack/tandem";
-import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../../i18n/StringManager.js";
 import WaveComposerColors from "../../WaveComposerColors.js";
 import { WaveComposerConstants } from "../../WaveComposerConstants.js";
 import { downloadBlob, encodeWav } from "../model/audio/WavEncoder.js";
 import { AudioNotice, AudioSource, type BaseAnalysisModel } from "../model/BaseAnalysisModel.js";
+import { announceContextResponse } from "./voicing.js";
 
+const VoicingVBox = Voicing(VBox);
 const CAPTION_MAX_WIDTH = 200;
 const BUTTON_MAX_TEXT_WIDTH = 180;
 
@@ -87,7 +88,7 @@ export function createSourceSelector(
     tandem: Tandem.OPT_OUT,
   };
 
-  const comboContainer = new Node();
+  const comboContainer = new VoicingNode({ interactiveHighlightEnabled: false });
   let combo: ComboBox<string> | null = null;
   let comboValues: string[] = [];
   function rebuildCombo(): void {
@@ -215,25 +216,26 @@ export function createSourceSelector(
     visibleProperty: new DerivedProperty([model.audioNoticeProperty], (key) => key !== null),
   });
 
-  const container = new VBox({
+  const container = new VoicingVBox({
     align: "left",
     spacing: 4,
     children: [comboContainer, caption, recordControls, notice],
   });
 
-  const sourceUtterance = new Utterance();
+  // Keep hover highlights on the individual controls.
+  container.interactiveHighlightEnabled = false;
+
   const sourceListener = (sourceValue: string): void => {
-    sourceUtterance.alert = StringUtils.fillIn(a11y.responses.sourceSelectedPatternStringProperty.value, {
+    const response = StringUtils.fillIn(a11y.responses.sourceSelectedPatternStringProperty.value, {
       source: nameProperty(sourceValue).value,
     });
-    container.addAccessibleContextResponse(sourceUtterance);
+    announceContextResponse(comboContainer, response);
   };
-  const recordingUtterance = new Utterance();
   const recordingListener = (isRecording: boolean): void => {
-    recordingUtterance.alert = isRecording
+    const response = isRecording
       ? a11y.responses.recordingStartedStringProperty
       : a11y.responses.recordingStoppedStringProperty;
-    container.addAccessibleContextResponse(recordingUtterance);
+    announceContextResponse(container, response.value);
   };
   model.audioSourceProperty.lazyLink(sourceListener);
   model.isRecordingProperty.lazyLink(recordingListener);

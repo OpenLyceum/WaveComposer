@@ -93,7 +93,7 @@ onReadyToLaunch(() => {
         // Adds an "Extra Sounds" toggle (a second, optional sonification layer).
         // Requires supportsSound above.
         supportsExtraSound: true,
-        // Adds Voicing (text-to-speech) controls and the Voicing toolbar.
+        // Joist provides the Voicing toolbar and Audio preferences for object details, context changes and hints.
         // Requires supportsVoicing: true in src/init.ts. Only active in English
         // on platforms with SpeechSynthesis; degrades gracefully elsewhere.
         // NOTE: supportsCoreVoicing is intentionally omitted — it is mutually

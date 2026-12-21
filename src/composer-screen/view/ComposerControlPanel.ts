@@ -7,12 +7,12 @@
 import type { Property, TReadOnlyProperty } from "scenerystack/axon";
 import { Dimension2, Range } from "scenerystack/dot";
 import { StringUtils } from "scenerystack/phetcommon";
-import { AlignGroup, Line, type Node, Text, VBox } from "scenerystack/scenery";
+import { AlignGroup, Line, type Node, Text, VBox, Voicing } from "scenerystack/scenery";
 import { Checkbox, type CheckboxOptions, ComboBox, Panel } from "scenerystack/sun";
 import { Tandem } from "scenerystack/tandem";
-import { Utterance } from "scenerystack/utterance-queue";
 import { PipeBoundary, PipeBoundaryValues } from "../../common/model/PipeBoundary.js";
 import { createCompactNumberControl } from "../../common/view/CompactNumberControl.js";
+import { announceContextResponse } from "../../common/view/voicing.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import WaveComposerColors from "../../WaveComposerColors.js";
 import { WaveComposerConstants } from "../../WaveComposerConstants.js";
@@ -26,7 +26,7 @@ const RANGE_SLIDER_TRACK_SIZE = new Dimension2(40, 3);
 /** Control rows span the panel's inner width exactly. */
 const ROW_WIDTH = PANEL_WIDTH - 2 * WaveComposerConstants.PANEL_X_MARGIN;
 
-export class ComposerControlPanel extends Panel {
+export class ComposerControlPanel extends Voicing(Panel) {
   public constructor(model: ComposerModel, viewProperties: ComposerViewProperties, listParent: Node) {
     const controls = StringManager.getInstance().getControlStrings();
     const panelStrings = StringManager.getInstance().getPanelStrings();
@@ -143,12 +143,13 @@ export class ComposerControlPanel extends Panel {
       align: "left",
     });
 
-    const boundaryUtterance = new Utterance();
+    // Only the controls inside this panel are interactive.
+    this.interactiveHighlightEnabled = false;
     const boundaryListener = (boundary: PipeBoundary): void => {
-      boundaryUtterance.alert = StringUtils.fillIn(a11yResponses.pipeBoundaryPatternStringProperty.value, {
+      const response = StringUtils.fillIn(a11yResponses.pipeBoundaryPatternStringProperty.value, {
         boundary: pipeBoundaryLabels[boundary].value,
       });
-      this.addAccessibleContextResponse(boundaryUtterance);
+      announceContextResponse(this, response);
     };
     model.pipeBoundaryProperty.lazyLink(boundaryListener);
     this.disposeEmitter.addListener(() => {

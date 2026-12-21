@@ -53,6 +53,13 @@ own `a11y` subgroup — `composer` / `analyzer` / `voice` — and a live `Derive
 screen's model Properties) via the `screenSummaryContent` super-option. A11y strings live under
 the top-level `a11y` key in each locale JSON, via `StringManager.getA11yStrings()`.
 
+WaveComposer opts into Voicing. The source selector’s combo container announces source changes and
+its outer column announces recording changes. `ComposerControlPanel` announces pipe boundaries and
+`ComposePanelNode` announces presets. Each uses `announceContextResponse` for both screen readers
+and Voicing. Number controls speak the same formatted values as their sliders’ `aria-valuetext`.
+Never use `voicingUtteranceQueue` directly. Use the node’s Voicing methods to respect visibility
+and speech preferences.
+
 ## Compliance carve-outs
 
 None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
@@ -78,6 +85,7 @@ Actual specs:
 - `tests/analyzer-screen/model/AnalyzerModel.test.ts`
 - `tests/common/model/BaseAnalysisModel.test.ts`
 - `tests/common/model/VoiceAnalyzer.test.ts`
+- `tests/common/view/voicing.test.ts`
 - `tests/common/model/audio/ComposableFrameSource.test.ts`
 - `tests/common/model/audio/SyntheticWebAudioSource.test.ts`
 - `tests/common/model/dsp/Decimator.test.ts`
