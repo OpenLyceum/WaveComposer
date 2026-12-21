@@ -230,3 +230,54 @@ it("does not report listening after a pending microphone start is canceled", asy
     active.mockRestore();
   }
 });
+
+it("resumes the microphone when the screen is hidden during the permission prompt", async () => {
+  let resolveStart!: () => void;
+  const start = vi.spyOn(MicrophoneInput.prototype, "start").mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        resolveStart = resolve;
+      }),
+  );
+  const stop = vi.spyOn(MicrophoneInput.prototype, "stop").mockImplementation(() => undefined);
+  const active = vi.spyOn(MicrophoneInput.prototype, "isActive", "get").mockReturnValue(true);
+  try {
+    const model = new BaseAnalysisModel([], new WaveComposerPreferencesModel());
+    model.resumeAudioForActiveScreen();
+    const pending = model.startListening();
+    model.suspendAudioForInactiveScreen();
+    resolveStart();
+    await pending;
+    expect(model.isListeningProperty.value).toBe(false);
+
+    model.resumeAudioForActiveScreen();
+    expect(start).toHaveBeenCalledTimes(2);
+    resolveStart();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(model.isListeningProperty.value).toBe(true);
+  } finally {
+    start.mockRestore();
+    stop.mockRestore();
+    active.mockRestore();
+  }
+});
+
+it("does not resume a microphone start the user canceled before leaving the screen", () => {
+  const start = vi
+    .spyOn(MicrophoneInput.prototype, "start")
+    .mockImplementation(() => new Promise<void>(() => undefined));
+  const stop = vi.spyOn(MicrophoneInput.prototype, "stop").mockImplementation(() => undefined);
+  try {
+    const model = new BaseAnalysisModel([], new WaveComposerPreferencesModel());
+    model.resumeAudioForActiveScreen();
+    model.startListening().catch(() => undefined);
+    model.stopListening();
+    model.suspendAudioForInactiveScreen();
+    model.resumeAudioForActiveScreen();
+    expect(start).toHaveBeenCalledTimes(1);
+  } finally {
+    start.mockRestore();
+    stop.mockRestore();
+  }
+});

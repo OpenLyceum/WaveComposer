@@ -187,6 +187,12 @@ export class BaseAnalysisModel implements TModel {
   private readonly micInput: MicrophoneInput | null;
   /** Invalidates pending microphone startup when capture is stopped. */
   private listeningGeneration = 0;
+  /**
+   * True while {@link startListening} awaits the device (typically the browser's
+   * permission prompt). Capture is not live yet, so {@link isListeningProperty}
+   * is still false, but hiding the screen must still arm the resume.
+   */
+  private isMicStartPending = false;
   /** Every selectable source, keyed by source id ({@link AudioSource} or recording id). */
   private readonly sources: Map<string, AudioFrameSource>;
   /** Counts captured recordings so each gets a stable, ever-increasing ordinal. */
@@ -341,12 +347,14 @@ export class BaseAnalysisModel implements TModel {
     }
     this.audioSourceProperty.value = AudioSource.MICROPHONE;
     const generation = this.listeningGeneration;
+    this.isMicStartPending = true;
     try {
       await this.micInput.start();
     } catch (error) {
       if (generation !== this.listeningGeneration) {
         return;
       }
+      this.isMicStartPending = false;
       // Surface the failure instead of swallowing it, so the view can react.
       this.audioNoticeProperty.value =
         error instanceof DOMException && error.name === "NotAllowedError"
@@ -355,16 +363,13 @@ export class BaseAnalysisModel implements TModel {
       this.isListeningProperty.value = false;
       return;
     }
-    if (generation !== this.listeningGeneration || !this.micInput.isActive) {
+    // A stale generation means capture was stopped while we awaited, including
+    // by suspendAudioForInactiveScreen(), which has already armed the resume.
+    if (generation !== this.listeningGeneration) {
       return;
     }
-    if (!this.isScreenActive) {
-      // The user left this screen while the permission prompt was up. Release
-      // the device instead of capturing behind a hidden screen, and arm the
-      // resume so the microphone comes back when they return.
-      this.micInput.stop();
-      this.isListeningProperty.value = false;
-      this.resumeMicAfterScreenActive = true;
+    this.isMicStartPending = false;
+    if (!this.micInput.isActive) {
       return;
     }
     this.audioNoticeProperty.value = null;
@@ -386,7 +391,9 @@ export class BaseAnalysisModel implements TModel {
 
     const sourceId = this.audioSourceProperty.value;
     if (sourceId === AudioSource.MICROPHONE) {
-      this.resumeMicAfterScreenActive = this.isListeningProperty.value;
+      // Include a start still waiting on the permission prompt: deactivate()
+      // below cancels it, and the user expects capture back when they return.
+      this.resumeMicAfterScreenActive = this.isListeningProperty.value || this.isMicStartPending;
     }
     // Stop unconditionally rather than only when the source reports isActive: a
     // start() issued before the first user gesture is still pending while the
@@ -420,6 +427,7 @@ export class BaseAnalysisModel implements TModel {
   /** Stops microphone capture and releases the device (discarding any active recording). */
   public stopListening(): void {
     this.listeningGeneration++;
+    this.isMicStartPending = false;
     if (this.isRecordingProperty.value) {
       this.micInput?.cancelRecording();
       this.isRecordingProperty.value = false;
