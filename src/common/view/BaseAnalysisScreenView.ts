@@ -50,19 +50,16 @@ export class BaseAnalysisScreenView extends ScreenView {
   }
 
   /**
-   * Deterministic Tab / screen-reader order. ScreenView throws if you set
-   * `pdomOrder` on itself, so borrow the interactive nodes onto a wrapper.
-   * Reset All is always last.
+   * Deterministic Tab / screen-reader order through the ScreenView's standard
+   * PDOM sections, so assistive technology hears the Play Area / Control Area
+   * headings. Reset All always ends the Control Area.
    */
-  protected establishPdomOrder(interactiveNodes: Node[]): void {
+  protected establishPdomOrder(playAreaNodes: Node[], controlAreaNodes: Node[]): void {
     if (!this.resetAllButton) {
       throw new Error("call addResetAllButton before establishPdomOrder");
     }
-    this.addChild(
-      new Node({
-        pdomOrder: [...interactiveNodes, this.resetAllButton],
-      }),
-    );
+    this.pdomPlayAreaNode.pdomOrder = playAreaNodes;
+    this.pdomControlAreaNode.pdomOrder = [...controlAreaNodes, this.resetAllButton];
   }
 
   /** Add after content so popups render above everything else. */
