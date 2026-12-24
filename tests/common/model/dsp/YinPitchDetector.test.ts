@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { generateSine, generateWhiteNoise } from "../../../../src/common/model/audio/SyntheticFrameSource.js";
+import {
+  generateSine,
+  generateVowel,
+  generateWhiteNoise,
+} from "../../../../src/common/model/audio/SyntheticFrameSource.js";
 import type { PitchOptions } from "../../../../src/common/model/dsp/YinPitchDetector.js";
 import { YinPitchDetector } from "../../../../src/common/model/dsp/YinPitchDetector.js";
 
@@ -114,6 +118,40 @@ describe("YinPitchDetector", () => {
     for (const freq of [110, 220, 440]) {
       const result = detector.detect(generateSine(freq, SAMPLE_RATE, FRAME), wideOptions);
       expect(Math.abs(result.frequencyHz - freq)).toBeLessThan(1);
+    }
+  });
+
+  // Regression: half the period of a tone whose 2nd harmonic dominates is a valley
+  // too, and above 400 Hz it lies outside the band. That alone does not make the
+  // tone an out-of-band one.
+  it("keeps a pitch whose second harmonic is much stronger than its first", () => {
+    const detector = new YinPitchDetector(2048);
+    for (const ratio of [3.5, 4, 6, 8]) {
+      for (let freq = 410; freq <= 600; freq += 10) {
+        const signal = generateSine(freq, SAMPLE_RATE, 2048, 0.1);
+        generateSine(2 * freq, SAMPLE_RATE, 2048, 0.1 * ratio).forEach((sample, i) => {
+          signal[i] = (signal[i] ?? 0) + sample;
+        });
+        expect(Math.abs(detector.detect(signal, options).frequencyHz / freq - 1)).toBeLessThan(0.01);
+      }
+    }
+  });
+
+  it("detects a vowel sung with F1 near twice the pitch", () => {
+    for (const frame of [1024, 2048, 4096]) {
+      const vowel = generateVowel([850, 1090, 2440, 3400], [80, 90, 120, 130], 440, SAMPLE_RATE, frame);
+      const { frequencyHz } = new YinPitchDetector(frame).detect(vowel, options);
+      expect(Math.abs(frequencyHz / 440 - 1)).toBeLessThan(0.01);
+    }
+  });
+
+  it("rejects noisy harmonic tones above the search band", () => {
+    const detector = new YinPitchDetector(2048);
+    for (const freq of [900, 1200, 1700, 2300]) {
+      for (const seed of [1, 7, 12345]) {
+        const signal = noisyHarmonicTone(freq, SAMPLE_RATE, 2048, 0.05, seed);
+        expect(detector.detect(signal, options).frequencyHz).toBe(0);
+      }
     }
   });
 });

@@ -47,6 +47,17 @@ const APERIODICITY_REJECT = 0.8;
  */
 const SUBHARMONIC_TOLERANCE = 1.2;
 
+/**
+ * How much worse than the chosen lag an out-of-band sub-multiple may be and still
+ * count as the real period: a ratio, which carries noisy frames where both values
+ * are raised together, plus an allowance for the error left by rounding a short
+ * lag to whole samples, which carries clean ones where both sit near zero. A
+ * strong 2nd harmonic stays above the sum: at four times the 1st it leaves about
+ * 0.12 at half the period, at eight times about 0.03.
+ */
+const OUT_OF_BAND_TOLERANCE = 1.5;
+const LAG_ROUNDING_ALLOWANCE = 0.02;
+
 /** Shortest lag whose CMND is meaningful; below this the normalization is noise. */
 const MIN_MEANINGFUL_LAG = 3;
 
@@ -128,7 +139,7 @@ export class YinPitchDetector {
 
     // The lag search is confined to the band, so a source pitched above it would
     // otherwise be reported as one of its own multiples at full confidence.
-    if (this.isMultipleOfAnOutOfBandPeriod(tau, tauMin, options.threshold)) {
+    if (this.isMultipleOfAnOutOfBandPeriod(tau, tauMin)) {
       return { frequencyHz: 0, confidence: 0, rms: rmsLevel };
     }
 
@@ -221,7 +232,15 @@ export class YinPitchDetector {
   /** First lag below `threshold` (valley-followed) within the band, or -1. */
   private thresholdLag(threshold: number, tauMin: number, tauMax: number): number {
     const yin = this.yinBuffer;
-    for (let t = tauMin; t <= tauMax; t++) {
+    let first = tauMin;
+    if ((yin[first - 1] ?? 1) < (yin[first] ?? 1)) {
+      // The band opens on the far side of a valley that lies outside it. Climb
+      // out first, or the edge itself would be taken for a period.
+      while (first < tauMax && (yin[first + 1] ?? 1) >= (yin[first] ?? 1)) {
+        first++;
+      }
+    }
+    for (let t = first; t <= tauMax; t++) {
       if ((yin[t] ?? 1) < threshold) {
         let best = t;
         while (best + 1 <= tauMax && (yin[best + 1] ?? 1) < (yin[best] ?? 1)) {
@@ -281,19 +300,16 @@ export class YinPitchDetector {
    * the search band — that is, whether `tau` is a multiple of a real period the
    * band is too narrow to reach.
    *
-   * A signal genuinely periodic at `tau` is not periodic at `tau`/2 or `tau`/3,
-   * so a valley there means the true fundamental is above maxFrequencyHz and
-   * `tau` is an artifact of where the search had to stop. Reporting it would be
-   * wrong by an exact integer factor, which reads as a real pitch rather than as
-   * a failure; the caller reports no pitch instead.
+   * A signal genuinely periodic at `tau` repeats clearly better there than at
+   * `tau`/2 or `tau`/3, even when a strong harmonic digs a valley at the shorter
+   * lag (a vowel sung with F1 near 2·f0). A sub-multiple about as good as `tau`
+   * means the true fundamental is above maxFrequencyHz and `tau` is an artifact
+   * of where the search had to stop. Reporting it would be wrong by an exact
+   * integer factor, which reads as a real pitch rather than as a failure; the
+   * caller reports no pitch instead.
    */
-  private isMultipleOfAnOutOfBandPeriod(tau: number, tauMin: number, threshold: number): boolean {
-    const yin = this.yinBuffer;
-    // A sub-multiple counts as a real period if it is nearly as good as the lag
-    // we chose, or good enough to have been accepted on its own. The second test
-    // carries a clean tone, where both CMND values sit near zero and their ratio
-    // stops meaning anything.
-    const ceiling = Math.max((yin[tau] ?? 1) * SUBHARMONIC_TOLERANCE, threshold);
+  private isMultipleOfAnOutOfBandPeriod(tau: number, tauMin: number): boolean {
+    const ceiling = this.interpolatedValue(tau) * OUT_OF_BAND_TOLERANCE + LAG_ROUNDING_ALLOWANCE;
     for (let k = 2; tau / k >= MIN_MEANINGFUL_LAG; k++) {
       const submultiple = tau / k;
       if (submultiple >= tauMin) {
@@ -302,12 +318,25 @@ export class YinPitchDetector {
       }
       // tau/k rarely lands exactly on the shorter period's sample index.
       for (let t = Math.floor(submultiple); t <= Math.ceil(submultiple); t++) {
-        if (t >= MIN_MEANINGFUL_LAG && (yin[t] ?? 1) <= ceiling) {
+        if (t >= MIN_MEANINGFUL_LAG && this.interpolatedValue(t) <= ceiling) {
           return true;
         }
       }
     }
     return false;
+  }
+
+  /** CMND at the bottom of the parabola through `tau` and its neighbors, or at `tau` itself off a valley. */
+  private interpolatedValue(tau: number): number {
+    const yin = this.yinBuffer;
+    const x0 = yin[tau - 1] ?? 1;
+    const x1 = yin[tau] ?? 1;
+    const x2 = yin[tau + 1] ?? 1;
+    const curvature = x0 - 2 * x1 + x2;
+    if (x1 > x0 || x1 > x2 || curvature <= 0) {
+      return x1;
+    }
+    return Math.max(0, x1 - (x2 - x0) ** 2 / (8 * curvature));
   }
 
   /** Parabolic interpolation around `tau` for sub-sample lag accuracy. */
