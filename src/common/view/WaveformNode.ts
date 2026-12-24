@@ -19,7 +19,7 @@ import WaveComposerColors from "../../WaveComposerColors.js";
 import { WaveComposerConstants } from "../../WaveComposerConstants.js";
 import type { BaseAnalysisModel } from "../model/BaseAnalysisModel.js";
 import { hasDisplayWaveform } from "../model/HarmonicChartModel.js";
-import { ChartFrame } from "./ChartFrame.js";
+import { ChartFrame, setAmplitudeAxis } from "./ChartFrame.js";
 import type { ChartOverlayProperties } from "./ChartOverlayProperties.js";
 
 /** One constituent signal of the displayed waveform. */
@@ -36,6 +36,8 @@ interface WaveformNodeOptions {
   componentTraces?: readonly WaveformComponentTrace[];
   /** Gates the component traces; ignored when no traces are supplied. */
   componentsVisibleProperty?: TReadOnlyProperty<boolean>;
+  /** Half-height of the amplitude axis, for signals that can exceed ±1; fixed at 1 when omitted. */
+  amplitudeRangeProperty?: TReadOnlyProperty<number>;
 }
 
 const TIME_TICK_SPACING_MS = 10;
@@ -113,7 +115,13 @@ export class WaveformNode extends Node {
       this.update();
     });
 
+    options.amplitudeRangeProperty?.link((halfRange) => {
+      setAmplitudeAxis(frame, halfRange);
+      this.update();
+    });
+
     model.frameProcessedEmitter.addListener(() => this.update());
+    model.analysisClearedEmitter.addListener(() => this.update());
   }
 
   private update(): void {
@@ -133,6 +141,8 @@ export class WaveformNode extends Node {
     } else {
       const analysis = this.model.analysis;
       if (!analysis) {
+        this.plot.setDataSet([]);
+        this.chartCanvas.update();
         return;
       }
       waveform = analysis.waveform;

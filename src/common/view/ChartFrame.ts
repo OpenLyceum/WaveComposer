@@ -13,8 +13,7 @@
  */
 import type { TReadOnlyProperty } from "scenerystack/axon";
 import { ChartRectangle, ChartTransform, GridLineSet, TickLabelSet, TickMarkSet } from "scenerystack/bamboo";
-import type { Range } from "scenerystack/dot";
-import { toFixed } from "scenerystack/dot";
+import { Range, toFixed } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { Orientation } from "scenerystack/phet-core";
 import { Line, Node, Text } from "scenerystack/scenery";
@@ -161,11 +160,22 @@ export class ChartFrame extends Node {
     retargetAxis(this.xAxisSets, spacing, createLabel);
   }
 
-  /** {@link setXAxis} for the y-axis (the spectrogram's frequency axis). */
+  /** {@link setXAxis} for the y-axis, such as the spectrogram's frequency axis. */
   public setYAxis(range: Range, spacing?: number, createLabel?: (value: number) => Node): void {
     this.chartTransform.setModelYRange(range);
     retargetAxis(this.yAxisSets, spacing, createLabel);
   }
+}
+
+/** Fits a symmetric ±`halfRange` y-axis, keeping its ticks sparse enough for a short chart. */
+export function setAmplitudeAxis(frame: ChartFrame, halfRange: number): void {
+  let spacing = 0.5;
+  if (halfRange > 2) {
+    spacing = 2;
+  } else if (halfRange > 1) {
+    spacing = 1;
+  }
+  frame.setYAxis(new Range(-halfRange, halfRange), spacing);
 }
 
 /** The tick, grid, and label sets of one axis; absent when the axis has no spacing. */

@@ -24,50 +24,43 @@ export class ComposerReadoutPanel extends Panel {
     const composerStrings = StringManager.getInstance().getComposerScreenStrings();
     const panelStrings = StringManager.getInstance().getPanelStrings();
 
-    const partialDependencies = model.composition.partials.flatMap((partial) => [
-      partial.frequencyProperty,
-      partial.amplitudeProperty,
-      partial.enabledProperty,
-    ]);
-
     // The composition's own fundamental, not the analyzed one: here the user sets
     // the partials, so the exact value is already known and follows the sliders
-    // with no detector lag.
-    const fundamentalValue = DerivedProperty.deriveAny(
-      [...partialDependencies, readout.hertzPatternStringProperty],
-      () => {
-        const f0 = model.getFundamentalHz();
-        return f0 > 0
-          ? StringUtils.fillIn(readout.hertzPatternStringProperty.value, { value: roundSymmetric(f0) })
-          : EMPTY;
-      },
+    // with no detector lag. A set with no common fundamental has no single pitch,
+    // so the row then says what it shows instead.
+    const pitchLabelProperty = new DerivedProperty(
+      [
+        model.commonFundamentalProperty,
+        model.lowestPartialProperty,
+        readout.pitchStringProperty,
+        composerStrings.lowestPartialStringProperty,
+      ],
+      (fundamental, lowest, pitch, lowestPartial) => (fundamental === 0 && lowest > 0 ? lowestPartial : pitch),
     );
-    const noteValue = DerivedProperty.deriveAny(
-      partialDependencies,
-      () => noteNameFromFrequency(model.getFundamentalHz()) || EMPTY,
+    const pitchHzProperty = new DerivedProperty(
+      [model.commonFundamentalProperty, model.lowestPartialProperty],
+      (fundamental, lowest) => fundamental || lowest,
     );
-    const beatValue = DerivedProperty.deriveAny([...partialDependencies, readout.hertzPatternStringProperty], () => {
-      const beatHz = model.getBeatRateHz();
-      return beatHz > 0
-        ? StringUtils.fillIn(readout.hertzPatternStringProperty.value, { value: toFixed(beatHz, 1) })
-        : EMPTY;
-    });
-    const partialCountValue = DerivedProperty.deriveAny(partialDependencies, () => {
-      const count = model.composition.partials.filter(
-        (partial) => partial.enabledProperty.value && partial.frequencyProperty.value > 0,
-      ).length;
-      return `${count}`;
-    });
+    const fundamentalValueProperty = new DerivedProperty(
+      [pitchHzProperty, readout.hertzPatternStringProperty],
+      (hz, pattern) => (hz > 0 ? StringUtils.fillIn(pattern, { value: roundSymmetric(hz) }) : EMPTY),
+    );
+    const noteValueProperty = new DerivedProperty([pitchHzProperty], (hz) => noteNameFromFrequency(hz) || EMPTY);
+    const beatValueProperty = new DerivedProperty(
+      [model.beatRateProperty, readout.hertzPatternStringProperty],
+      (beatHz, pattern) => (beatHz > 0 ? StringUtils.fillIn(pattern, { value: toFixed(beatHz, 1) }) : EMPTY),
+    );
+    const partialCountValueProperty = new DerivedProperty([model.activePartialCountProperty], (count) => `${count}`);
 
     const grid = new GridBox({
       xSpacing: 16,
       ySpacing: 7,
       xAlign: "left",
       rows: [
-        [label(readout.pitchStringProperty), value(fundamentalValue)],
-        [label(readout.noteStringProperty), value(noteValue)],
-        [label(composerStrings.beatRateStringProperty), value(beatValue)],
-        [label(composerStrings.activePartialsStringProperty), value(partialCountValue)],
+        [label(pitchLabelProperty), value(fundamentalValueProperty)],
+        [label(readout.noteStringProperty), value(noteValueProperty)],
+        [label(composerStrings.beatRateStringProperty), value(beatValueProperty)],
+        [label(composerStrings.activePartialsStringProperty), value(partialCountValueProperty)],
       ],
     });
 

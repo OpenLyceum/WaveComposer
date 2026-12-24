@@ -8,7 +8,8 @@
   "composerScreen": {
     "intro": "Apila ondas sinusoidales y observa la superposición, los batidos y los modos estacionarios.",
     "beatRate": "Frecuencia de batido",
-    "activePartials": "Parciales activos"
+    "activePartials": "Parciales activos",
+    "lowestPartial": "Parcial más grave"
   },
   "panel": {
     "waveform": "Forma de onda",
@@ -42,6 +43,7 @@
     "noticeMicrophoneDenied": "Permiso de micrófono denegado",
     "noticeMicrophoneUnavailable": "No se pudo iniciar el micrófono",
     "noticeRecordingLimit": "Se alcanzó el límite de duración de grabación",
+    "noticeClipUnavailable": "No se pudo cargar este sonido",
     "timeWindow": "Ventana temporal",
     "showComponents": "Ondas componentes"
   },
@@ -76,7 +78,8 @@
     "glottalSource": "Fuente glótica",
     "vocalTract": "Filtro del tracto vocal",
     "resonanceTuning": "F0 cerca de F1 — ajuste de resonancia",
-    "noStandingWaveModes": "Sin modos de onda estacionaria para estos parciales"
+    "noStandingWaveModes": "Sin modos de onda estacionaria para estos parciales",
+    "noBoundaryNoStandingWave": "Sin fronteras no hay reflexiones ni onda estacionaria"
   },
   "presets": {
     "microphone": "Micrófono",
@@ -102,7 +105,7 @@
     "clarinetCaption": "Armónicos impares (tubo cilíndrico)",
     "fluteCaption": "Tono puro / armónicos débiles",
     "piccoloCaption": "Flauta brillante / fundamental alta",
-    "oboeCaption": "Armónicos impares / tono nasal de lengüeta",
+    "oboeCaption": "Todos los armónicos (tubo cónico)",
     "bassoonCaption": "Viento-madera grave / escala cromática",
     "saxophoneCaption": "Instrumento de lengüeta / tono de jazz",
     "trumpetCaption": "Armónicos de metal / ataque brillante",
@@ -139,11 +142,11 @@
     "singingVibrato": "\"Ah\" cantado + vibrato",
     "sopranoScale": "Escala de soprano",
     "vowelArpeggio": "Cadena de vocales (Ah–Ee–Ih–Oo–Uh)",
-    "vowelAhCaption": "F1 baja, F2 media — vocal abierta",
-    "vowelEeCaption": "F1 baja, F2 alta — \"meet\"",
-    "vowelIhCaption": "F1 baja, F2 muy alta — \"bit\"",
+    "vowelAhCaption": "F1 alta, F2 baja — vocal abierta",
+    "vowelEeCaption": "F1 baja, F2 muy alta — \"meet\"",
+    "vowelIhCaption": "F1 baja, F2 alta — \"bit\"",
     "vowelOoCaption": "F1 baja, F2 baja — \"boot\"",
-    "vowelUhCaption": "F1 media — \"book\"",
+    "vowelUhCaption": "F1 media, F2 media — \"cup\"",
     "vowelOhCaption": "F1 media, F2 baja — \"go\"",
     "vowelAyCaption": "Separación F1–F2 — \"face\"",
     "vowelErCaption": "Vocal central — \"nurse\"",
@@ -151,7 +154,7 @@
     "consonantNCaption": "Sonora / bandas de formantes nasales",
     "consonantSCaption": "Ruido de alta frecuencia 4–10 kHz",
     "consonantShCaption": "Amplia pared de ruido fricativo",
-    "consonantFCaption": "Ruido sonoro débil / turbulencia",
+    "consonantFCaption": "Ruido sordo débil / turbulencia",
     "consonantPCaption": "Silencio y luego ráfaga de banda ancha",
     "consonantTCaption": "Pico agudo de liberación oclusiva",
     "consonantBCaption": "Ráfaga oclusiva sonora",
@@ -201,12 +204,14 @@
     "composer": {
       "screenSummary": {
         "playArea": "El área de juego muestra una onda construida al sumar sinusoides, batidos, armónicos y modos de onda estacionaria, mostrada como forma de onda y espectro.",
-        "controlArea": "Los controles agregan y ajustan sinusoides componentes, eligen preajustes y la ventana de análisis, y congelan o ejecutan la visualización. Un botón Restablecer todo devuelve la simulación a su estado inicial.",
+        "controlArea": "Los controles agregan y ajustan sinusoides componentes, eligen preajustes y un modelo de frontera de cuerda o tubo, ajustan el rango de frecuencias, la ventana temporal y las superposiciones, activan o desactivan el audio, y congelan o ejecutan la visualización. Un botón Restablecer todo devuelve la simulación a su estado inicial.",
         "interactionHint": "Agrega sinusoides y ajusta su frecuencia y amplitud para componer una onda, luego observa su forma de onda y espectro."
       },
-      "currentDetails": "Parciales activos: {{activeCount}}, fundamental {{fundamental}} Hz. Pantalla {{state}}.",
-      "currentDetailsWithBeats": "Parciales activos: {{activeCount}}, fundamental {{fundamental}} Hz, frecuencia de batido {{beatRate}} Hz. Pantalla {{state}}.",
-      "currentDetailsSilent": "Sin parciales activos. Pantalla {{state}}."
+      "currentDetails": "Parciales activos: {{activeCount}}, {{pitch}}. Pantalla {{state}}.",
+      "currentDetailsWithBeats": "Parciales activos: {{activeCount}}, {{pitch}}, frecuencia de batido {{beatRate}} Hz. Pantalla {{state}}.",
+      "currentDetailsSilent": "Sin parciales activos. Pantalla {{state}}.",
+      "fundamentalPattern": "fundamental {{frequency}} Hz",
+      "lowestPartialPattern": "sin fundamental común, parcial más grave {{frequency}} Hz"
     },
     "analyzer": {
       "screenSummary": {
@@ -220,11 +225,13 @@
     "voice": {
       "screenSummary": {
         "playArea": "El área de juego muestra una voz analizada en formantes de vocales en una gráfica F1 por F2, junto con un cepstrum y un indicador de calidad vocal.",
-        "controlArea": "Los controles eligen la fuente de voz y los preajustes, ajustan la ventana de análisis, y congelan o ejecutan la visualización. Un botón Restablecer todo devuelve la simulación a su estado inicial.",
+        "controlArea": "Los controles eligen la fuente de voz y los preajustes, inician o detienen el micrófono, graban y guardan clips, activan o desactivan el audio, y congelan o ejecutan la visualización. Un botón Restablecer todo devuelve la simulación a su estado inicial.",
         "interactionHint": "Habla o elige un preajuste de voz y observa cómo los formantes de las vocales se mueven en la gráfica F1 por F2."
       },
       "currentDetails": "Fuente: {{source}}, sonoro a {{f0}} Hz, formantes F1 {{f1}} Hz y F2 {{f2}} Hz. Pantalla {{state}}.",
-      "currentDetailsUnvoiced": "Fuente: {{source}}, sin formantes sonoros detectados. Pantalla {{state}}."
+      "currentDetailsUnvoiced": "Fuente: {{source}}, sin formantes sonoros detectados. Pantalla {{state}}.",
+      "voiceQuality": "Calidad de voz: sonoro. Tono {{f0}} Hz, nota {{note}}, a {{cents}} cents de la nota. Relación armónicos-ruido (HNR) {{hnr}} dB. Prominencia del pico cepstral (CPP) {{cpp}} dB.",
+      "voiceQualityUnvoiced": "Calidad de voz: sordo. Sin tono, HNR ni CPP que mostrar."
     },
     "common": {
       "displayState": {
@@ -249,8 +256,8 @@
         "recordHelpText": "Graba un breve clip de audio desde el micrófono para inspeccionarlo y reproducirlo.",
         "saveRecordingHelpText": "Descarga la grabación seleccionada como un archivo de audio WAV.",
         "startMicrophoneHelpText": "Inicia o detiene la captura de audio en vivo desde el micrófono.",
-        "freezeHelpText": "Pausa las actualizaciones en vivo para inspeccionar la forma de onda y el espectro actuales.",
-        "playAudioHelpText": "Escucha la onda compuesta o el preajuste de audio seleccionado.",
+        "freezeHelpText": "Pausa las actualizaciones en vivo para inspeccionar la pantalla actual.",
+        "playAudioHelpText": "Escucha la onda compuesta, el preajuste de audio seleccionado o una grabación. La entrada del micrófono en vivo nunca se reproduce.",
         "frequencyScaleHelpText": "Cambia el eje de frecuencia entre escala lineal y logarítmica.",
         "scrollSpeedHelpText": "Ajusta qué tan rápido se desplaza el espectrograma por la pantalla."
       },
@@ -273,7 +280,7 @@
   "preferences": {
     "title": "Simulación",
     "fftSizeDescription": "Longitud de cada fotograma de análisis en muestras. Tamaños mayores dan un detalle de frecuencia más fino pero actualizaciones temporales más lentas.",
-    "lpcOrderDescription": "Número de resonancias modeladas en la envolvente espectral LPC. Valores más altos capturan más detalle de formantes; alrededor de 12 funciona bien para el habla.",
+    "lpcOrderDescription": "Número de coeficientes de la envolvente espectral LPC. Cada resonancia necesita dos, así que un orden de 12 modela seis como máximo. Valores más altos capturan más detalle de formantes; alrededor de 12 funciona bien para el habla.",
     "windowDescription": "Da forma a los bordes de cada fotograma antes de la FFT para reducir la fuga espectral. Hann es un buen valor por defecto; Blackman suprime los lóbulos laterales con más fuerza."
   }
 }

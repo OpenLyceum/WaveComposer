@@ -56,17 +56,22 @@ export abstract class BufferPlaybackSource implements PlayableAudioSource, Monit
   /**
    * Resumes the shared audio context, resolves the buffer on first use (cached
    * afterward), and starts looping it through the analyser. Idempotent and
-   * concurrency-safe: concurrent callers share the same in-flight promise.
-   * Must be called from a user gesture so the context may start.
+   * concurrency-safe: concurrent callers share the same in-flight promise, which
+   * rejects when the buffer cannot be loaded. Must be called from a user gesture so
+   * the context may start.
    */
   public start(): Promise<void> {
     if (this.sourceNode) {
       return Promise.resolve();
     }
     if (!this.startInProgress) {
-      this.startInProgress = this.doStart().finally(() => {
-        this.startInProgress = null;
+      const attempt = this.doStart().finally(() => {
+        // A stop() followed by a new start() may have replaced this attempt.
+        if (this.startInProgress === attempt) {
+          this.startInProgress = null;
+        }
       });
+      this.startInProgress = attempt;
     }
     return this.startInProgress;
   }
@@ -82,15 +87,20 @@ export abstract class BufferPlaybackSource implements PlayableAudioSource, Monit
       return;
     }
     if (!this.buffer) {
-      if (!this.bufferPromise) {
-        this.bufferPromise = this.resolveBuffer(audioContext);
-      }
+      const bufferPromise = this.bufferPromise ?? this.resolveBuffer(audioContext);
+      this.bufferPromise = bufferPromise;
       try {
-        this.buffer = await this.bufferPromise;
-      } catch {
+        this.buffer = await bufferPromise;
+      } catch (error) {
         // Clear the cached rejection so the next start() attempt can retry.
-        this.bufferPromise = null;
-        return;
+        if (this.bufferPromise === bufferPromise) {
+          this.bufferPromise = null;
+        }
+        // Nobody is waiting on an attempt that was stopped in the meantime.
+        if (generation !== this.startGeneration) {
+          return;
+        }
+        throw error;
       }
     }
     // A stop() landed while the buffer was being fetched/decoded — do not start.
@@ -122,6 +132,9 @@ export abstract class BufferPlaybackSource implements PlayableAudioSource, Monit
     // Invalidate any in-flight doStart() so a late-resolving buffer/context does
     // not start playback after the caller asked to stop.
     this.startGeneration++;
+    // Drop the canceled attempt too, so the next start() begins a new one instead
+    // of waiting on a promise that will resolve without starting anything.
+    this.startInProgress = null;
     if (this.sourceNode) {
       try {
         this.sourceNode.stop();

@@ -17,7 +17,7 @@ const NOTE_DURATION_S = 0.7;
 /** Bowed-string scale: rich harmonic ladder (f, 2f, 3f, …). */
 const CELLO_MELODY_HZ = [130.81, 146.83, 164.81, 196.0, 220.0, 246.94];
 
-/** Oboe-like scale: strong odd harmonics (cylindrical bore). */
+/** Oboe-like scale: every harmonic, the 2nd stronger than the 1st (conical bore). */
 const OBOE_MELODY_HZ = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0];
 
 function fillHarmonicSeries(
@@ -61,10 +61,10 @@ function createCelloGenerator(): PresetGenerator {
   return createMelodyHarmonicGenerator(CELLO_MELODY_HZ, harmonics, amplitudes);
 }
 
-/** Oboe: odd-harmonic emphasis (closed cylindrical pipe). */
+/** Oboe: a full harmonic series, since a conical bore does not suppress the even ones. */
 function createOboeGenerator(): PresetGenerator {
-  const harmonics = [1, 3, 5, 7, 9];
-  const amplitudes = [1, 0.75, 0.5, 0.32, 0.2];
+  const harmonics = [1, 2, 3, 4, 5, 6, 7, 8];
+  const amplitudes = [0.45, 0.68, 0.52, 0.39, 0.29, 0.21, 0.14, 0.09];
   return createMelodyHarmonicGenerator(OBOE_MELODY_HZ, harmonics, amplitudes);
 }
 

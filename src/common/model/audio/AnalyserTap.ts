@@ -7,6 +7,9 @@
  * management, monitoring toggle, and frame reads so that logic is not triplicated.
  */
 
+/** Time constant (s) of output-level changes: slow enough not to click, too fast to hear. */
+const OUTPUT_LEVEL_TIME_CONSTANT_S = 0.01;
+
 export class AnalyserTap {
   private fftSize: number;
   /** ArrayBuffer-backed view required by getFloatTimeDomainData. */
@@ -14,6 +17,8 @@ export class AnalyserTap {
   private _analyser: AnalyserNode | null = null;
   private _gainNode: GainNode | null = null;
   private _monitoringEnabled = true;
+  /** Speaker gain while monitoring is enabled. */
+  private outputLevel = 1;
 
   public get analyser(): AnalyserNode | null {
     return this._analyser;
@@ -45,7 +50,7 @@ export class AnalyserTap {
     this._analyser = analyser;
 
     const gainNode = this._gainNode ?? audioContext.createGain();
-    gainNode.gain.value = this._monitoringEnabled ? 1 : 0;
+    gainNode.gain.value = this.speakerGain;
     this._gainNode = gainNode;
 
     return { analyser, gainNode };
@@ -64,8 +69,22 @@ export class AnalyserTap {
   public setMonitoringEnabled(enabled: boolean): void {
     this._monitoringEnabled = enabled;
     if (this._gainNode) {
-      this._gainNode.gain.value = enabled ? 1 : 0;
+      this._gainNode.gain.value = this.speakerGain;
     }
+  }
+
+  /** Sets the speaker gain used while monitoring is enabled. Leaves the analyser untouched. */
+  public setOutputLevel(level: number): void {
+    this.outputLevel = level;
+    this._gainNode?.gain.setTargetAtTime(
+      this.speakerGain,
+      this._gainNode.context.currentTime,
+      OUTPUT_LEVEL_TIME_CONSTANT_S,
+    );
+  }
+
+  private get speakerGain(): number {
+    return this._monitoringEnabled ? this.outputLevel : 0;
   }
 
   /**

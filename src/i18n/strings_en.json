@@ -8,7 +8,8 @@
   "composerScreen": {
     "intro": "Stack sine waves and watch superposition, beats, and standing modes.",
     "beatRate": "Beat Rate",
-    "activePartials": "Active Partials"
+    "activePartials": "Active Partials",
+    "lowestPartial": "Lowest Partial"
   },
   "panel": {
     "waveform": "Waveform",
@@ -42,6 +43,7 @@
     "noticeMicrophoneDenied": "Microphone permission denied",
     "noticeMicrophoneUnavailable": "Could not start the microphone",
     "noticeRecordingLimit": "Recording length limit reached",
+    "noticeClipUnavailable": "Could not load this sound",
     "timeWindow": "Time Window",
     "showComponents": "Component Waves"
   },
@@ -76,7 +78,8 @@
     "glottalSource": "Glottal source",
     "vocalTract": "Vocal tract filter",
     "resonanceTuning": "F0 near F1 — resonance tuning",
-    "noStandingWaveModes": "No standing-wave modes for these partials"
+    "noStandingWaveModes": "No standing-wave modes for these partials",
+    "noBoundaryNoStandingWave": "No boundaries, so no reflections and no standing wave"
   },
   "presets": {
     "microphone": "Microphone",
@@ -102,7 +105,7 @@
     "clarinetCaption": "Odd harmonics (cylindrical bore)",
     "fluteCaption": "Pure tone / weak overtones",
     "piccoloCaption": "Bright flute / high fundamental",
-    "oboeCaption": "Odd harmonics / nasal reed tone",
+    "oboeCaption": "All harmonics (conical bore)",
     "bassoonCaption": "Low woodwind / chromatic scale",
     "saxophoneCaption": "Reed instrument / jazz tone",
     "trumpetCaption": "Brass harmonics / bright attack",
@@ -111,7 +114,7 @@
     "violinCaption": "Rich harmonics / bowed strings",
     "violaCaption": "Lower strings / open-string scale",
     "celloCaption": "Dense harmonic ladder / bowed",
-    "pianoCaption": "Plucked hammer strings / scale",
+    "pianoCaption": "Struck strings / scale",
     "guitarCaption": "Plucked-string scale",
     "snareCaption": "Percussive noise / short decay",
     "timpaniCaption": "Low drum / definite pitch",
@@ -139,11 +142,11 @@
     "singingVibrato": "Sung \"Ah\" + Vibrato",
     "sopranoScale": "Soprano Scale",
     "vowelArpeggio": "Vowel Chain (Ah–Ee–Ih–Oo–Uh)",
-    "vowelAhCaption": "Low F1, mid F2 — open vowel",
-    "vowelEeCaption": "Low F1, high F2 — \"meet\"",
-    "vowelIhCaption": "Low F1, very high F2 — \"bit\"",
+    "vowelAhCaption": "High F1, low F2 — open vowel",
+    "vowelEeCaption": "Low F1, very high F2 — \"meet\"",
+    "vowelIhCaption": "Low F1, high F2 — \"bit\"",
     "vowelOoCaption": "Low F1, low F2 — \"boot\"",
-    "vowelUhCaption": "Mid F1 — \"book\"",
+    "vowelUhCaption": "Mid F1, mid F2 — \"cup\"",
     "vowelOhCaption": "Mid F1, low F2 — \"go\"",
     "vowelAyCaption": "F1–F2 spread — \"face\"",
     "vowelErCaption": "Central vowel — \"nurse\"",
@@ -151,7 +154,7 @@
     "consonantNCaption": "Voiced / nasal formant bands",
     "consonantSCaption": "High-frequency noise 4–10 kHz",
     "consonantShCaption": "Broad fricative noise wall",
-    "consonantFCaption": "Weak voiced noise / turbulence",
+    "consonantFCaption": "Weak voiceless noise / turbulence",
     "consonantPCaption": "Silence then broadband burst",
     "consonantTCaption": "Sharp plosive release spike",
     "consonantBCaption": "Voiced plosive burst",
@@ -201,12 +204,14 @@
     "composer": {
       "screenSummary": {
         "playArea": "The play area shows a wave built by adding sinusoids, beats, harmonics, and standing-wave modes, displayed as a waveform and a spectrum.",
-        "controlArea": "The controls add and adjust component sinusoids, choose presets and the analysis window, and freeze or run the display. A Reset All button returns the simulation to its starting state.",
+        "controlArea": "The controls add and adjust component sinusoids, choose presets and a string or pipe boundary model, set the frequency range, the time window, and the overlays, turn audio on or off, and freeze or run the display. A Reset All button returns the simulation to its starting state.",
         "interactionHint": "Add sinusoids and adjust their frequency and amplitude to compose a wave, then watch its waveform and spectrum."
       },
-      "currentDetails": "Active partials: {{activeCount}}, fundamental {{fundamental}} Hz. Display {{state}}.",
-      "currentDetailsWithBeats": "Active partials: {{activeCount}}, fundamental {{fundamental}} Hz, beat rate {{beatRate}} Hz. Display {{state}}.",
-      "currentDetailsSilent": "No active partials. Display {{state}}."
+      "currentDetails": "Active partials: {{activeCount}}, {{pitch}}. Display {{state}}.",
+      "currentDetailsWithBeats": "Active partials: {{activeCount}}, {{pitch}}, beat rate {{beatRate}} Hz. Display {{state}}.",
+      "currentDetailsSilent": "No active partials. Display {{state}}.",
+      "fundamentalPattern": "fundamental {{frequency}} Hz",
+      "lowestPartialPattern": "no common fundamental, lowest partial {{frequency}} Hz"
     },
     "analyzer": {
       "screenSummary": {
@@ -220,11 +225,13 @@
     "voice": {
       "screenSummary": {
         "playArea": "The play area shows a voice analyzed into vowel formants on an F1 by F2 plot, along with a cepstrum and a voice-quality readout.",
-        "controlArea": "The controls choose the voice source and presets, set the analysis window, and freeze or run the display. A Reset All button returns the simulation to its starting state.",
+        "controlArea": "The controls choose the voice source and presets, start or stop the microphone, record and save clips, turn audio on or off, and freeze or run the display. A Reset All button returns the simulation to its starting state.",
         "interactionHint": "Speak or choose a voice preset and watch the vowel formants move on the F1 by F2 plot."
       },
       "currentDetails": "Source: {{source}}, voiced at {{f0}} Hz, formants F1 {{f1}} Hz and F2 {{f2}} Hz. Display {{state}}.",
-      "currentDetailsUnvoiced": "Source: {{source}}, no voiced formants detected. Display {{state}}."
+      "currentDetailsUnvoiced": "Source: {{source}}, no voiced formants detected. Display {{state}}.",
+      "voiceQuality": "Voice quality: voiced. Pitch {{f0}} Hz, note {{note}}, {{cents}} cents from the note. Harmonics-to-noise ratio (HNR) {{hnr}} dB. Cepstral peak prominence (CPP) {{cpp}} dB.",
+      "voiceQualityUnvoiced": "Voice quality: unvoiced. No pitch, HNR, or CPP to report."
     },
     "common": {
       "displayState": {
@@ -249,8 +256,8 @@
         "recordHelpText": "Record a short audio clip from the microphone to inspect and replay.",
         "saveRecordingHelpText": "Download the selected recording as a WAV audio file.",
         "startMicrophoneHelpText": "Start or stop live audio capture from the microphone.",
-        "freezeHelpText": "Pause live updates to inspect the current waveform and spectrum.",
-        "playAudioHelpText": "Listen to the composed wave or selected audio preset.",
+        "freezeHelpText": "Pause live updates to inspect the current display.",
+        "playAudioHelpText": "Listen to the composed wave, the selected audio preset, or a recording. Live microphone input is never played back.",
         "frequencyScaleHelpText": "Switch the frequency axis between linear and logarithmic spacing.",
         "scrollSpeedHelpText": "Adjust how fast the spectrogram scrolls across the screen."
       },
@@ -273,7 +280,7 @@
   "preferences": {
     "title": "Simulation",
     "fftSizeDescription": "Length of each analysis frame in samples. Larger sizes give finer frequency detail but slower time updates.",
-    "lpcOrderDescription": "Number of resonances modeled in the LPC spectral envelope. Higher values capture more formant detail; about 12 works well for speech.",
+    "lpcOrderDescription": "Number of coefficients in the LPC spectral envelope. Each resonance needs two, so an order of 12 models at most six. Higher values capture more formant detail; about 12 works well for speech.",
     "windowDescription": "Shapes each frame's edges before the FFT to reduce spectral leakage. Hann is a good default; Blackman suppresses sidelobes more strongly."
   }
 }

@@ -58,9 +58,13 @@ export class SyntheticWebAudioSource implements PlayableAudioSource, MonitoredAu
       return Promise.resolve();
     }
     if (!this.startInProgress) {
-      this.startInProgress = this.doStart().finally(() => {
-        this.startInProgress = null;
+      const attempt = this.doStart().finally(() => {
+        // A stop() followed by a new start() may have replaced this attempt.
+        if (this.startInProgress === attempt) {
+          this.startInProgress = null;
+        }
       });
+      this.startInProgress = attempt;
     }
     return this.startInProgress;
   }
@@ -95,6 +99,9 @@ export class SyntheticWebAudioSource implements PlayableAudioSource, MonitoredAu
     // Invalidate any in-flight doStart() so a late-resolving context resume does
     // not start synthesis after the caller asked to stop.
     this.startGeneration++;
+    // Drop the canceled attempt too, so the next start() begins a new one instead
+    // of waiting on a promise that will resolve without starting anything.
+    this.startInProgress = null;
     this.scriptNode?.disconnect();
     this.scriptNode = null;
     // Disconnect the gain node so the next start() does not accumulate duplicate
@@ -105,6 +112,14 @@ export class SyntheticWebAudioSource implements PlayableAudioSource, MonitoredAu
 
   public setMonitoringEnabled(enabled: boolean): void {
     this.tap.setMonitoringEnabled(enabled);
+  }
+
+  /**
+   * Scales the speaker signal only; the analyser keeps seeing the full-level one.
+   * For sources whose sum can exceed what the output stage passes undistorted.
+   */
+  public setOutputLevel(level: number): void {
+    this.tap.setOutputLevel(level);
   }
 
   public setFftSize(fftSize: number): void {

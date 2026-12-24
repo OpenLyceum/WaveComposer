@@ -54,7 +54,7 @@ screen's model Properties) via the `screenSummaryContent` super-option. A11y str
 the top-level `a11y` key in each locale JSON, via `StringManager.getA11yStrings()`.
 
 WaveComposer opts into Voicing. The source selector’s combo container announces source changes and
-its outer column announces recording changes. `ComposerControlPanel` announces pipe boundaries and
+its outer column announces recording changes and audio notices (microphone denied, clip not loaded). `ComposerControlPanel` announces pipe boundaries and
 `ComposePanelNode` announces presets. Each uses `announceContextResponse` for both screen readers
 and Voicing. Number controls speak the same formatted values as their sliders’ `aria-valuetext`.
 Never use `voicingUtteranceQueue` directly. Use the node’s Voicing methods to respect visibility
@@ -85,8 +85,12 @@ Actual specs:
 - `tests/analyzer-screen/model/AnalyzerModel.test.ts`
 - `tests/common/model/BaseAnalysisModel.test.ts`
 - `tests/common/model/VoiceAnalyzer.test.ts`
+- `tests/common/model/PipeBoundary.test.ts`
+- `tests/common/view/analysisCleared.test.ts` (charts empty themselves after a reset or source change)
 - `tests/common/view/voicing.test.ts`
+- `tests/composer-screen/model/ComposerModel.test.ts`
 - `tests/common/model/audio/ComposableFrameSource.test.ts`
+- `tests/common/model/audio/sourceRestart.test.ts` (stop/start on the real source classes, notices, microphone gain)
 - `tests/common/model/audio/SyntheticWebAudioSource.test.ts`
 - `tests/common/model/dsp/Decimator.test.ts`
 - `tests/common/model/dsp/Fft.test.ts`
@@ -104,5 +108,7 @@ Run `npm test`. CI runs the suite when a `test` script is present.
 
 ## Development notes
 
+- Live microphone input is never routed to the speakers (it would feed back); Play Audio covers clips, recordings and the composed wave.
+- A chart must listen to `analysisClearedEmitter` as well as `frameProcessedEmitter`: after a reset or source change no frame may follow.
 - When adding a feature, extend the appropriate screen model/view or `BaseAnalysisModel` if shared across screens.
 - `sim.config.json` lists `wav`, `mp3`, and `ogg` in `precacheExtensions` so bundled preset audio clips work offline.

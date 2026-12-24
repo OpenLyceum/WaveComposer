@@ -11,17 +11,18 @@
  *   - open pipe (displacement):  φₙ = cos(nπx)        (antinodes at both ends)
  *   - closed pipe (displacement): φₙ = sin(nπx/2), n odd (node at closed end,
  *     antinode at open end)
+ *   - none: no reflections, so no standing wave; a caption says so instead
  *
  * The animation runs in deliberate slow motion (mode n oscillates at
  * n·SLOW_MOTION_RATE_HZ) — animating at the real f₀ against the display refresh
  * rate would alias into meaningless flicker.
  */
-import type { TReadOnlyProperty } from "scenerystack/axon";
+import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Bounds2, Range } from "scenerystack/dot";
 import { CanvasNode, Node, Text } from "scenerystack/scenery";
-import type { HarmonicChartModel } from "../../common/model/HarmonicChartModel.js";
+import type { HarmonicChartModel, StandingWaveMode } from "../../common/model/HarmonicChartModel.js";
 import { isModeAllowed, PipeBoundary } from "../../common/model/PipeBoundary.js";
-import { ChartFrame } from "../../common/view/ChartFrame.js";
+import { ChartFrame, setAmplitudeAxis } from "../../common/view/ChartFrame.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import WaveComposerColors from "../../WaveComposerColors.js";
 import { WaveComposerConstants } from "../../WaveComposerConstants.js";
@@ -29,13 +30,8 @@ import { WaveComposerConstants } from "../../WaveComposerConstants.js";
 interface StandingWaveNodeOptions {
   viewWidth: number;
   viewHeight: number;
-  /**
-   * Caption shown in place of the curve when there is a fundamental but no modes
-   * to draw. Only meaningful where "no modes" has a definite cause — on the
-   * Composer screen it means the partials are not a harmonic series; from
-   * measured audio it just means no harmonics were resolved, so it is omitted.
-   */
-  emptyMessage?: TReadOnlyProperty<string>;
+  /** Half-height of the displacement axis: the largest sum of mode amplitudes. */
+  amplitudeRangeProperty: TReadOnlyProperty<number>;
 }
 
 const POINT_COUNT = 200;
@@ -44,6 +40,13 @@ const TWO_PI = 2 * Math.PI;
 const SLOW_MOTION_RATE_HZ = 0.4;
 /** Cap on the per-frame clock advance so background tabs don't jump on return. */
 const MAX_FRAME_DT_S = 0.1;
+
+/** Modes the boundary model lets stand: none at all without boundaries. */
+function getDrawableModes(model: HarmonicChartModel): readonly StandingWaveMode[] {
+  return model
+    .getStandingWaveModes()
+    .filter((mode) => isModeAllowed(mode.modeNumber, model.pipeBoundaryProperty.value));
+}
 
 export class StandingWaveNode extends Node {
   public constructor(model: HarmonicChartModel, options: StandingWaveNodeOptions) {
@@ -62,24 +65,46 @@ export class StandingWaveNode extends Node {
       yLabel: axisStrings.displacementStringProperty,
     });
 
-    frame.plotLayer.addChild(new StandingWaveCanvas(model, options.viewWidth, options.viewHeight));
+    const canvas = new StandingWaveCanvas(model, options.amplitudeRangeProperty, options.viewWidth, options.viewHeight);
+    frame.plotLayer.addChild(canvas);
 
-    // A blank strip is ambiguous: it looks the same whether the partials are silent
-    // or simply cannot stand on one string. Say which it is.
-    if (options.emptyMessage) {
-      const emptyCaption = new Text(options.emptyMessage, {
+    // A blank strip is ambiguous: it looks the same whether the partials are silent,
+    // cannot stand on one string, or have no boundaries to reflect from. Say which.
+    const emptyCaption = new Text(
+      new DerivedProperty(
+        [
+          model.pipeBoundaryProperty,
+          physics.noBoundaryNoStandingWaveStringProperty,
+          physics.noStandingWaveModesStringProperty,
+        ],
+        (boundary, noBoundary, noModes) => (boundary === PipeBoundary.NONE ? noBoundary : noModes),
+      ),
+      {
         font: WaveComposerConstants.LABEL_FONT,
         fill: WaveComposerColors.axisColorProperty,
         maxWidth: options.viewWidth - 16,
-        centerX: options.viewWidth / 2,
-        centerY: options.viewHeight / 2,
         visible: false,
-      });
-      frame.plotLayer.addChild(emptyCaption);
-      model.frameProcessedEmitter.addListener(() => {
-        emptyCaption.visible = model.getFundamentalHz() > 0 && model.getStandingWaveModes().length === 0;
-      });
-    }
+      },
+    );
+    emptyCaption.localBoundsProperty.link(() => {
+      emptyCaption.centerX = options.viewWidth / 2;
+      emptyCaption.centerY = options.viewHeight / 2;
+    });
+    frame.plotLayer.addChild(emptyCaption);
+
+    const updateCaption = () => {
+      emptyCaption.visible = model.getFundamentalHz() > 0 && getDrawableModes(model).length === 0;
+    };
+    model.frameProcessedEmitter.addListener(updateCaption);
+    // The boundary can change while the display is frozen, when no frame follows.
+    model.pipeBoundaryProperty.lazyLink(() => {
+      updateCaption();
+      canvas.invalidatePaint();
+    });
+    options.amplitudeRangeProperty.link((halfRange) => {
+      setAmplitudeAxis(frame, halfRange);
+      canvas.invalidatePaint();
+    });
 
     this.addChild(frame);
   }
@@ -87,15 +112,22 @@ export class StandingWaveNode extends Node {
 
 class StandingWaveCanvas extends CanvasNode {
   private readonly model: HarmonicChartModel;
+  private readonly amplitudeRangeProperty: TReadOnlyProperty<number>;
   private readonly viewWidth: number;
   private readonly viewHeight: number;
   /** Slow-motion animation clock (s), advanced by real elapsed time while voiced. */
   private clockS = 0;
   private lastFrameMs: number | null = null;
 
-  public constructor(model: HarmonicChartModel, viewWidth: number, viewHeight: number) {
+  public constructor(
+    model: HarmonicChartModel,
+    amplitudeRangeProperty: TReadOnlyProperty<number>,
+    viewWidth: number,
+    viewHeight: number,
+  ) {
     super({ canvasBounds: new Bounds2(0, 0, viewWidth, viewHeight) });
     this.model = model;
+    this.amplitudeRangeProperty = amplitudeRangeProperty;
     this.viewWidth = viewWidth;
     this.viewHeight = viewHeight;
 
@@ -120,7 +152,7 @@ class StandingWaveCanvas extends CanvasNode {
       // Node at the closed end (x = 0), antinode at the open end (x = 1).
       return Math.sin((n * Math.PI * xNorm) / 2);
     }
-    // String (and the unspecified default): nodes at both fixed ends.
+    // String: nodes at both fixed ends.
     return Math.sin(n * Math.PI * xNorm);
   }
 
@@ -131,9 +163,7 @@ class StandingWaveCanvas extends CanvasNode {
     }
 
     const boundary = this.model.pipeBoundaryProperty.value;
-    const modes = [...this.model.getStandingWaveModes()].filter(
-      (mode) => boundary === PipeBoundary.NONE || isModeAllowed(mode.modeNumber, boundary),
-    );
+    const modes = getDrawableModes(this.model);
     // No modes means no wave — drawing the flat y = 0 line instead would read as a
     // real (motionless) standing wave, and it sits on top of the empty-state caption.
     if (modes.length === 0) {
@@ -157,7 +187,7 @@ class StandingWaveCanvas extends CanvasNode {
         y += mode.amplitude * spatial * temporal;
       }
       const px = xNorm * this.viewWidth;
-      const py = this.viewHeight / 2 - (y * this.viewHeight) / 2;
+      const py = (this.viewHeight / 2) * (1 - y / this.amplitudeRangeProperty.value);
       if (i === 0) {
         context.moveTo(px, py);
       } else {

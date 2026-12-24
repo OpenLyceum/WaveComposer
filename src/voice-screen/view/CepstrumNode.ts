@@ -70,11 +70,15 @@ export class CepstrumNode extends Node {
     });
 
     model.frameProcessedEmitter.addListener(() => this.update());
+    model.analysisClearedEmitter.addListener(() => this.update());
   }
 
   private update(): void {
     const analysis = this.model.analysis;
     if (!analysis) {
+      this.plot.setDataSet([]);
+      this.chartCanvas.update();
+      this.peakMarker.visible = false;
       return;
     }
     const sampleRate = this.model.sampleRateProperty.value;

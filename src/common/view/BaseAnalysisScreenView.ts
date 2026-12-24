@@ -34,12 +34,12 @@ export class BaseAnalysisScreenView extends ScreenView {
     this.addChild(background);
   }
 
-  protected addResetAllButton(model: BaseAnalysisModel, resetView: () => void): ResetAllButton {
+  protected addResetAllButton(model: BaseAnalysisModel, resetView?: () => void): ResetAllButton {
     this.resetAllButton = new ResetAllButton({
       ...FLAT_RESET_ALL_BUTTON_OPTIONS,
       listener: () => {
         model.reset();
-        resetView();
+        resetView?.();
       },
       right: this.layoutBounds.maxX - WaveComposerConstants.SCREEN_MARGIN,
       bottom: this.layoutBounds.maxY - WaveComposerConstants.SCREEN_MARGIN,

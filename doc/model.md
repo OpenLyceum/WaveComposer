@@ -65,7 +65,9 @@ colormap (viridis, inferno, magma or greyscale). Its scroll speed is 0.5–4 col
 frame (default 1), and its rows map to frequency linearly or by octave.
 
 **Pitch (YIN).** The YIN cumulative-mean-normalized difference function (threshold 0.15) estimates
-f₀ and a confidence 1 − aperiodicity; frames quieter than an RMS of 10⁻⁴ are silent. A frame is
+f₀ and a confidence 1 − aperiodicity; frames quieter than an RMS of 10⁻⁴ are silent. A tone above
+the search band also repeats at two or three times its period, so a period inside the band is
+dropped when half or a third of it, outside the band, fits about as well. A frame is
 **voiced** when the confidence exceeds 0.5 and f₀ > 0. The Analyzer raises the search ceiling to
 5 kHz because whistles and piccolo notes sit well above the voice band.
 
@@ -101,9 +103,21 @@ triad, beats, phase cancellation (two equal 220 Hz partials π apart), quadratur
 harmonic series, and four-term square, sawtooth (amplitudes ∝ 1/n) and triangle approximations.
 Partials a preset does not use keep an amplitude of 0.25, so switching one on is audible.
 
+**Fundamental.** Partials with zero amplitude are ignored. When the others have simple ratios, the
+readout and the harmonic markers use the frequency the whole wave repeats at, even if no partial is
+there: 400 Hz + 600 Hz gives 200 Hz (harmonics 2 and 3), the *missing fundamental*. The search tries
+the lowest partial as harmonic 1 to 6 with a tolerance of 0.3 %. A set with no such frequency, such as the
+220 Hz + 224 Hz beats, has no single pitch; the readout then shows the **lowest partial** and the
+standing-wave strip is empty.
+
+**Amplitude.** The waveform and standing-wave axes grow to the largest sum the partials can reach (up
+to ±4). The speaker signal is scaled to peak at 0.5 at most, so the output limiter does not reshape it;
+the analyzed signal is not scaled.
+
 The **boundary** selector (string, open pipe, closed pipe, or none; default string) does not change
 the sound. It decides which harmonics are marked as allowed and which mode shapes the standing-wave
-strip draws; a closed pipe allows only odd multiples of f₀.
+strip draws; a closed pipe allows only odd multiples of f₀. With no boundaries there are no
+reflections, so there is no standing wave to draw.
 
 ## Simplifications and assumptions
 

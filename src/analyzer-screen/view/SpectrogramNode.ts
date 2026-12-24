@@ -39,8 +39,6 @@ interface SpectrogramNodeOptions {
 }
 
 export class SpectrogramNode extends Node {
-  private readonly raster: SpectrogramRaster;
-
   public constructor(model: AnalyzerModel, viewProperties: AnalyzerViewProperties, options: SpectrogramNodeOptions) {
     super();
     const { viewWidth, viewHeight } = options;
@@ -68,8 +66,8 @@ export class SpectrogramNode extends Node {
       yLabel: axisStrings.frequencyStringProperty,
       createYTickLabel: createTickLabel,
     });
-    this.raster = new SpectrogramRaster(model, viewProperties, viewWidth, viewHeight);
-    frame.plotLayer.addChild(this.raster);
+    const raster = new SpectrogramRaster(model, viewProperties, viewWidth, viewHeight);
+    frame.plotLayer.addChild(raster);
     this.addChild(frame);
 
     // Keep the frequency axis in sync with the analysis display range and scale;
@@ -77,15 +75,11 @@ export class SpectrogramNode extends Node {
     const retarget = () => {
       const [min, max] = scaleRange();
       frame.setYAxis(new Range(min, max), tickSpacingFor(viewProperties.frequencyScaleProperty.value), createTickLabel);
-      this.raster.clear();
+      raster.clear();
     };
     model.minFrequencyProperty.lazyLink(retarget);
     model.maxFrequencyProperty.lazyLink(retarget);
     viewProperties.frequencyScaleProperty.lazyLink(retarget);
-  }
-
-  public reset(): void {
-    this.raster.clear();
   }
 }
 
@@ -147,6 +141,8 @@ class SpectrogramRaster extends CanvasNode {
     this.clear();
 
     model.frameProcessedEmitter.addListener(() => this.pushFrame());
+    // The history belongs to the source that was playing.
+    model.analysisClearedEmitter.addListener(() => this.clear());
     // New columns adopt the new colormap immediately; clear so it isn't mixed.
     model.fftSizeProperty.lazyLink(() => this.clear());
     viewProperties.colormapProperty.lazyLink(() => this.clear());

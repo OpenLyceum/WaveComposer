@@ -45,7 +45,6 @@ export type AnalyzerScreenViewOptions = ScreenViewOptions;
 
 export class AnalyzerScreenView extends BaseAnalysisScreenView {
   private readonly viewProperties: AnalyzerViewProperties;
-  private readonly spectrogram: SpectrogramNode;
 
   public constructor(
     model: AnalyzerModel,
@@ -120,7 +119,7 @@ export class AnalyzerScreenView extends BaseAnalysisScreenView {
     const chartRight = readoutPanel.left - SPACING;
     const chartViewWidth = chartRight - chartLeft - CHART_LEFT_GUTTER;
 
-    this.spectrogram = new SpectrogramNode(model, this.viewProperties, {
+    const spectrogram = new SpectrogramNode(model, this.viewProperties, {
       viewWidth: chartViewWidth,
       viewHeight: SPECTROGRAM_HEIGHT,
     });
@@ -136,7 +135,7 @@ export class AnalyzerScreenView extends BaseAnalysisScreenView {
     const charts = new VBox({
       align: "left",
       spacing: SPACING + 14,
-      children: [this.spectrogram, spectrum, waveform],
+      children: [spectrogram, spectrum, waveform],
     });
     charts.left = chartLeft;
     charts.top = this.layoutBounds.minY + MARGIN;
@@ -149,6 +148,5 @@ export class AnalyzerScreenView extends BaseAnalysisScreenView {
 
   public reset(): void {
     this.viewProperties.reset();
-    this.spectrogram.reset();
   }
 }

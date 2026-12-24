@@ -42,6 +42,7 @@ export class VoiceQualityReadout extends Panel {
       ],
     });
 
+    const formatCents = (cents: number): string => `${cents >= 0 ? "+" : ""}${cents}`;
     const db = (n: number, valid: boolean, pattern: string): string =>
       valid ? StringUtils.fillIn(pattern, { value: toFixed(n, 1) }) : EMPTY;
     // Pitch and note read the model's slow readout pitch: the per-frame estimate
@@ -54,7 +55,7 @@ export class VoiceQualityReadout extends Panel {
     const noteValueProperty = new DerivedProperty(
       [model.stableF0Property, model.noteNameProperty, model.centsProperty, readout.noteCentsPatternStringProperty],
       (f0, note, cents, pattern) =>
-        f0 > 0 && note ? StringUtils.fillIn(pattern, { note, cents: `${cents >= 0 ? "+" : ""}${cents}` }) : EMPTY,
+        f0 > 0 && note ? StringUtils.fillIn(pattern, { note, cents: formatCents(cents) }) : EMPTY,
     );
     const hnrValueProperty = new DerivedProperty(
       [model.hnrProperty, model.isVoicedProperty, readout.decibelPatternStringProperty],
@@ -63,6 +64,31 @@ export class VoiceQualityReadout extends Panel {
     const cppValueProperty = new DerivedProperty(
       [model.cppProperty, model.isVoicedProperty, readout.decibelPatternStringProperty],
       db,
+    );
+
+    // The same measurements as one sentence for screen readers, which cannot see the grid.
+    const a11y = StringManager.getInstance().getA11yStrings().voice;
+    const descriptionProperty = DerivedProperty.deriveAny(
+      [
+        model.isVoicedProperty,
+        model.stableF0Property,
+        model.noteNameProperty,
+        model.centsProperty,
+        model.hnrProperty,
+        model.cppProperty,
+        a11y.voiceQualityStringProperty,
+        a11y.voiceQualityUnvoicedStringProperty,
+      ],
+      () =>
+        model.isVoicedProperty.value && model.stableF0Property.value > 0
+          ? StringUtils.fillIn(a11y.voiceQualityStringProperty.value, {
+              f0: roundSymmetric(model.stableF0Property.value),
+              note: model.noteNameProperty.value,
+              cents: formatCents(model.centsProperty.value),
+              hnr: toFixed(model.hnrProperty.value, 1),
+              cpp: toFixed(model.cppProperty.value, 1),
+            })
+          : a11y.voiceQualityUnvoicedStringProperty.value,
     );
 
     const grid = new GridBox({
@@ -97,6 +123,7 @@ export class VoiceQualityReadout extends Panel {
       yMargin: WaveComposerConstants.PANEL_Y_MARGIN,
       cornerRadius: WaveComposerConstants.CORNER_RADIUS,
       align: "left",
+      accessibleParagraph: descriptionProperty,
     });
   }
 }

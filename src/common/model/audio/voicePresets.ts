@@ -24,7 +24,7 @@ const VOWEL_SPECS: Record<string, VowelSpec> = {
   vowelOh: { formantsHz: [500, 1000, 2500, 3500], bandwidthsHz: [80, 90, 120, 130] },
   vowelAy: { formantsHz: [660, 1700, 2400, 3400], bandwidthsHz: [80, 100, 120, 130] },
   vowelEr: { formantsHz: [500, 1500, 2400, 3400], bandwidthsHz: [90, 110, 120, 130] },
-  vowelIh: { formantsHz: [280, 2250, 3000, 3600], bandwidthsHz: [80, 100, 120, 130] },
+  vowelIh: { formantsHz: [390, 1990, 2550, 3600], bandwidthsHz: [80, 100, 120, 130] },
   vowelOo: { formantsHz: [300, 870, 2400, 3400], bandwidthsHz: [80, 90, 120, 130] },
 };
 

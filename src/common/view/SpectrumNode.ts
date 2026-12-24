@@ -133,6 +133,7 @@ export class SpectrumNode extends Node {
     viewProperties.frequencyScaleProperty?.lazyLink(retarget);
 
     model.frameProcessedEmitter.addListener(() => this.update());
+    model.analysisClearedEmitter.addListener(() => this.update());
   }
 
   /** The active frequency scale; linear on screens that don't offer the choice. */
@@ -163,15 +164,21 @@ export class SpectrumNode extends Node {
   }
 
   private update(): void {
-    const analysis = this.model.analysis;
-    if (!analysis) {
-      return;
-    }
-    const sampleRate = this.model.sampleRateProperty.value;
-    const half = analysis.powerSpectrumDb.length;
-    const fftSize = half * 2;
     const minF = this.displayMinFrequencyHz;
     const maxF = Math.max(this.model.maxFrequencyProperty.value, minF + 1);
+    const powerSpectrumDb = this.model.analysis?.powerSpectrumDb;
+    this.spectrumPlot.setDataSet(powerSpectrumDb ? this.createSpectrumData(powerSpectrumDb, minF, maxF) : []);
+    this.chartCanvas.update();
+
+    this.updateHarmonicMarkers(minF, maxF);
+    this.updateAllowedHarmonicBands(minF, maxF);
+  }
+
+  /** The bins between `minF` and `maxF` as chart points. */
+  private createSpectrumData(powerSpectrumDb: Float32Array, minF: number, maxF: number): Vector2[] {
+    const sampleRate = this.model.sampleRateProperty.value;
+    const half = powerSpectrumDb.length;
+    const fftSize = half * 2;
     const binStart = Math.max(0, Math.floor((minF * fftSize) / sampleRate));
     const binEnd = Math.min(half - 1, Math.ceil((maxF * fftSize) / sampleRate));
 
@@ -179,14 +186,10 @@ export class SpectrumNode extends Node {
     for (let bin = binStart; bin <= binEnd; bin++) {
       const freq = (bin * sampleRate) / fftSize;
       spectrumData.push(
-        new Vector2(this.toChartX(freq), analysis.powerSpectrumDb[bin] ?? WaveComposerConstants.SPECTRUM_MIN_DB),
+        new Vector2(this.toChartX(freq), powerSpectrumDb[bin] ?? WaveComposerConstants.SPECTRUM_MIN_DB),
       );
     }
-    this.spectrumPlot.setDataSet(spectrumData);
-    this.chartCanvas.update();
-
-    this.updateHarmonicMarkers(minF, maxF);
-    this.updateAllowedHarmonicBands(minF, maxF);
+    return spectrumData;
   }
 
   private updateHarmonicMarkers(minF: number, maxF: number): void {

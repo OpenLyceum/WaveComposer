@@ -100,9 +100,10 @@ export class VowelPlotNode extends Node {
         trailPlot.setDataSet([...this.trail]);
       }
     });
-  }
-
-  public reset(): void {
-    this.trail.length = 0;
+    model.analysisClearedEmitter.addListener(() => {
+      this.trail.length = 0;
+      trailPlot.setDataSet([]);
+      currentMarker.visible = false;
+    });
   }
 }

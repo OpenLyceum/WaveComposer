@@ -8,7 +8,8 @@
   "composerScreen": {
     "intro": "Superposez des sinusoïdes et observez battements et modes stationnaires.",
     "beatRate": "Fréquence de battement",
-    "activePartials": "Partiels actifs"
+    "activePartials": "Partiels actifs",
+    "lowestPartial": "Partiel le plus grave"
   },
   "panel": {
     "waveform": "Forme d'onde",
@@ -42,6 +43,7 @@
     "noticeMicrophoneDenied": "Autorisation du microphone refusée",
     "noticeMicrophoneUnavailable": "Impossible de démarrer le microphone",
     "noticeRecordingLimit": "Limite de durée d'enregistrement atteinte",
+    "noticeClipUnavailable": "Impossible de charger ce son",
     "timeWindow": "Fenêtre temporelle",
     "showComponents": "Ondes composantes"
   },
@@ -76,7 +78,8 @@
     "glottalSource": "Source glottale",
     "vocalTract": "Filtre du conduit vocal",
     "resonanceTuning": "F0 proche de F1 — accord de résonance",
-    "noStandingWaveModes": "Aucun mode d’onde stationnaire pour ces partiels"
+    "noStandingWaveModes": "Aucun mode d’onde stationnaire pour ces partiels",
+    "noBoundaryNoStandingWave": "Sans frontières, pas de réflexions ni d’onde stationnaire"
   },
   "presets": {
     "microphone": "Microphone",
@@ -102,7 +105,7 @@
     "clarinetCaption": "Harmoniques impaires (tube cylindrique)",
     "fluteCaption": "Son pur / harmoniques faibles",
     "piccoloCaption": "Flûte aiguë / fondamentale haute",
-    "oboeCaption": "Harmoniques impaires / anche",
+    "oboeCaption": "Toutes les harmoniques (perce conique)",
     "bassoonCaption": "Bois grave / gamme chromatique",
     "saxophoneCaption": "Anche / timbre jazz",
     "trumpetCaption": "Harmoniques de cuivre / attaque vive",
@@ -139,11 +142,11 @@
     "singingVibrato": "« Ah » tenu + vibrato",
     "sopranoScale": "Gamme de soprano",
     "vowelArpeggio": "Chaîne de voyelles",
-    "vowelAhCaption": "F1 bas, F2 moyen — voyelle ouverte",
-    "vowelEeCaption": "F1 bas, F2 haut — « mi »",
-    "vowelIhCaption": "F1 bas, F2 très haut — « lit »",
+    "vowelAhCaption": "F1 haut, F2 bas — voyelle ouverte",
+    "vowelEeCaption": "F1 bas, F2 très haut — « mi »",
+    "vowelIhCaption": "F1 bas, F2 haut — « bit » (anglais)",
     "vowelOoCaption": "F1 bas, F2 bas — « tout »",
-    "vowelUhCaption": "F1 moyen — « peur »",
+    "vowelUhCaption": "F1 moyen, F2 moyen — « cup » (anglais)",
     "vowelOhCaption": "F1 moyen, F2 bas — « dos »",
     "vowelAyCaption": "F1–F2 écartés — « fée »",
     "vowelErCaption": "Voyelle centrale — « peur »",
@@ -151,7 +154,7 @@
     "consonantNCaption": "Bandes formantiques nasales voisées",
     "consonantSCaption": "Bruit aigu 4–10 kHz",
     "consonantShCaption": "Mur de bruit fricatif large",
-    "consonantFCaption": "Turbulence / bruit faible",
+    "consonantFCaption": "Bruit non voisé faible / turbulence",
     "consonantPCaption": "Silence puis éclat large bande",
     "consonantTCaption": "Pic d'occlusion aigu",
     "consonantBCaption": "Éclat d'occlusive voisée",
@@ -201,12 +204,14 @@
     "composer": {
       "screenSummary": {
         "playArea": "La zone de jeu montre une onde construite en additionnant des sinusoïdes, des battements, des harmoniques et des modes d'onde stationnaire, affichée sous forme de forme d'onde et de spectre.",
-        "controlArea": "Les commandes ajoutent et ajustent des sinusoïdes composantes, choisissent des préréglages et la fenêtre d'analyse, et figent ou lancent l'affichage. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
+        "controlArea": "Les commandes ajoutent et ajustent des sinusoïdes composantes, choisissent des préréglages et un modèle de frontière (corde ou tube), règlent la plage de fréquences, la fenêtre temporelle et les superpositions, activent ou coupent l'audio, et figent ou lancent l'affichage. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
         "interactionHint": "Ajoutez des sinusoïdes et ajustez leur fréquence et leur amplitude pour composer une onde, puis observez sa forme d'onde et son spectre."
       },
-      "currentDetails": "Partiels actifs : {{activeCount}}, fondamentale {{fundamental}} Hz. Affichage {{state}}.",
-      "currentDetailsWithBeats": "Partiels actifs : {{activeCount}}, fondamentale {{fundamental}} Hz, fréquence de battement {{beatRate}} Hz. Affichage {{state}}.",
-      "currentDetailsSilent": "Aucun partiel actif. Affichage {{state}}."
+      "currentDetails": "Partiels actifs : {{activeCount}}, {{pitch}}. Affichage {{state}}.",
+      "currentDetailsWithBeats": "Partiels actifs : {{activeCount}}, {{pitch}}, fréquence de battement {{beatRate}} Hz. Affichage {{state}}.",
+      "currentDetailsSilent": "Aucun partiel actif. Affichage {{state}}.",
+      "fundamentalPattern": "fondamentale {{frequency}} Hz",
+      "lowestPartialPattern": "pas de fondamentale commune, partiel le plus grave {{frequency}} Hz"
     },
     "analyzer": {
       "screenSummary": {
@@ -220,11 +225,13 @@
     "voice": {
       "screenSummary": {
         "playArea": "La zone de jeu montre une voix analysée en formants de voyelles sur un graphique F1 par F2, ainsi qu'un cepstre et un indicateur de qualité vocale.",
-        "controlArea": "Les commandes choisissent la source vocale et les préréglages, règlent la fenêtre d'analyse, et figent ou lancent l'affichage. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
+        "controlArea": "Les commandes choisissent la source vocale et les préréglages, démarrent ou arrêtent le microphone, enregistrent et téléchargent des extraits, activent ou coupent l'audio, et figent ou lancent l'affichage. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
         "interactionHint": "Parlez ou choisissez un préréglage vocal et observez les formants des voyelles se déplacer sur le graphique F1 par F2."
       },
       "currentDetails": "Source : {{source}}, voisé à {{f0}} Hz, formants F1 {{f1}} Hz et F2 {{f2}} Hz. Affichage {{state}}.",
-      "currentDetailsUnvoiced": "Source : {{source}}, aucun formant voisé détecté. Affichage {{state}}."
+      "currentDetailsUnvoiced": "Source : {{source}}, aucun formant voisé détecté. Affichage {{state}}.",
+      "voiceQuality": "Qualité vocale : voisé. Hauteur {{f0}} Hz, note {{note}}, écart de {{cents}} cents. Rapport harmoniques sur bruit (HNR) {{hnr}} dB. Proéminence du pic cepstral (CPP) {{cpp}} dB.",
+      "voiceQualityUnvoiced": "Qualité vocale : non voisé. Aucune hauteur, HNR ou CPP à indiquer."
     },
     "common": {
       "displayState": {
@@ -249,8 +256,8 @@
         "recordHelpText": "Enregistrez un court extrait audio au microphone pour l'inspecter et le réécouter.",
         "saveRecordingHelpText": "Téléchargez l'enregistrement sélectionné au format audio WAV.",
         "startMicrophoneHelpText": "Démarrez ou arrêtez la capture audio en direct depuis le microphone.",
-        "freezeHelpText": "Mettez en pause la mise à jour en direct pour inspecter la forme d'onde et le spectre actuels.",
-        "playAudioHelpText": "Écoutez l'onde composée ou le préréglage audio sélectionné.",
+        "freezeHelpText": "Mettez en pause la mise à jour en direct pour inspecter l'affichage actuel.",
+        "playAudioHelpText": "Écoutez l'onde composée, le préréglage audio sélectionné ou un enregistrement. L'entrée du microphone en direct n'est jamais diffusée.",
         "frequencyScaleHelpText": "Basculez l'axe des fréquences entre une échelle linéaire et logarithmique.",
         "scrollSpeedHelpText": "Réglez la vitesse de défilement du spectrogramme à l'écran."
       },
@@ -273,7 +280,7 @@
   "preferences": {
     "title": "Simulation",
     "fftSizeDescription": "Longueur de chaque trame d'analyse en échantillons. Une taille plus grande améliore le détail fréquentiel mais ralentit les mises à jour dans le temps.",
-    "lpcOrderDescription": "Nombre de résonances modélisées dans l'enveloppe spectrale LPC. Des valeurs plus élevées capturent plus de détail des formants ; environ 12 convient bien à la parole.",
+    "lpcOrderDescription": "Nombre de coefficients de l'enveloppe spectrale LPC. Chaque résonance en demande deux : un ordre de 12 en modélise donc six au plus. Des valeurs plus élevées capturent plus de détail des formants ; environ 12 convient bien à la parole.",
     "windowDescription": "Façonne les bords de chaque trame avant la FFT pour réduire les fuites spectrales. Hann est un bon choix par défaut ; Blackman atténue davantage les lobes secondaires."
   }
 }

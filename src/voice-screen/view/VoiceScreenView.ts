@@ -35,8 +35,6 @@ const CEPSTRUM_HEIGHT = 200;
 export type VoiceScreenViewOptions = ScreenViewOptions;
 
 export class VoiceScreenView extends BaseAnalysisScreenView {
-  private readonly vowelPlot: VowelPlotNode;
-
   public constructor(model: VoiceModel, providedOptions?: VoiceScreenViewOptions) {
     const voiceA11y = StringManager.getInstance().getA11yStrings().voice;
     const displayStateProperty = createDisplayStateProperty(model);
@@ -86,8 +84,8 @@ export class VoiceScreenView extends BaseAnalysisScreenView {
     super(options);
 
     // ── Vowel plot (left) ───────────────────────────────────────────────────
-    this.vowelPlot = new VowelPlotNode(model, { viewWidth: VOWEL_PLOT_SIZE, viewHeight: VOWEL_PLOT_SIZE });
-    const vowelContainer = new Node({ children: [this.vowelPlot] });
+    const vowelPlot = new VowelPlotNode(model, { viewWidth: VOWEL_PLOT_SIZE, viewHeight: VOWEL_PLOT_SIZE });
+    const vowelContainer = new Node({ children: [vowelPlot] });
     vowelContainer.left = this.layoutBounds.minX + MARGIN;
     vowelContainer.top = this.layoutBounds.minY + MARGIN;
     this.addChild(vowelContainer);
@@ -120,12 +118,8 @@ export class VoiceScreenView extends BaseAnalysisScreenView {
     readout.top = sourceFilterDiagram.bottom + SPACING;
     this.addChild(readout);
 
-    this.addResetAllButton(model, () => this.reset());
+    this.addResetAllButton(model);
     this.establishPdomOrder([vowelContainer, cepstrumContainer, sourceFilterDiagram, readout], [sourceControl]);
     this.addPopupLayer();
-  }
-
-  public reset(): void {
-    this.vowelPlot.reset();
   }
 }

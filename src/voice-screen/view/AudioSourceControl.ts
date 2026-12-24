@@ -2,14 +2,14 @@
  * AudioSourceControl.ts
  *
  * Compact audio-source control for the Voice & Vowels screen: the source ComboBox
- * (microphone + voice presets) and a start/stop button.
+ * (microphone + voice presets), a start/stop button, and the audio and freeze toggles.
  *
  * The Analyzer screen has its own, larger control panel; this mirrors just the
  * source picker so the input can also be chosen without leaving this screen.
  */
-import { DerivedProperty } from "scenerystack/axon";
-import { type Node, Text, VBox } from "scenerystack/scenery";
-import { ButtonNode, Checkbox, Panel, TextPushButton } from "scenerystack/sun";
+import { DerivedProperty, type Property, type TReadOnlyProperty } from "scenerystack/axon";
+import { HBox, type Node, Text, VBox } from "scenerystack/scenery";
+import { ButtonNode, Checkbox, type CheckboxOptions, Panel, TextPushButton } from "scenerystack/sun";
 import { Tandem } from "scenerystack/tandem";
 import { AudioSource } from "../../common/model/BaseAnalysisModel.js";
 import { createSourceSelector } from "../../common/view/SourceSelector.js";
@@ -57,25 +57,20 @@ export class AudioSourceControl extends Panel {
       tandem: Tandem.OPT_OUT,
     });
 
-    const playAudioCheckbox = new Checkbox(
-      model.isAudioEnabledProperty,
-      new Text(controls.playAudioStringProperty, {
-        font: WaveComposerConstants.CONTROL_FONT,
-        fill: WaveComposerColors.textColorProperty,
-      }),
-      {
-        boxWidth: 16,
-        checkboxColor: WaveComposerColors.textColorProperty,
-        checkboxColorBackground: WaveComposerColors.chartBackgroundColorProperty,
-        tandem: Tandem.OPT_OUT,
-        accessibleName: a11yControls.playAudioStringProperty,
-        accessibleHelpText: a11yControls.playAudioHelpTextStringProperty,
-        accessibleContextResponseChecked: a11yResponses.audioEnabledStringProperty,
-        accessibleContextResponseUnchecked: a11yResponses.audioDisabledStringProperty,
-        // Greyed out while sound is off globally, where checking it would do nothing.
-        enabledProperty: model.isGlobalAudioEnabledProperty,
-      },
-    );
+    const playAudioCheckbox = makeCheckbox(model.isAudioEnabledProperty, controls.playAudioStringProperty, {
+      accessibleName: a11yControls.playAudioStringProperty,
+      accessibleHelpText: a11yControls.playAudioHelpTextStringProperty,
+      accessibleContextResponseChecked: a11yResponses.audioEnabledStringProperty,
+      accessibleContextResponseUnchecked: a11yResponses.audioDisabledStringProperty,
+      // Greyed out while sound is off globally, where checking it would do nothing.
+      enabledProperty: model.isGlobalAudioEnabledProperty,
+    });
+    const freezeCheckbox = makeCheckbox(model.isFrozenProperty, controls.freezeStringProperty, {
+      accessibleName: a11yControls.freezeStringProperty,
+      accessibleHelpText: a11yControls.freezeHelpTextStringProperty,
+      accessibleContextResponseChecked: a11yResponses.displayFrozenStringProperty,
+      accessibleContextResponseUnchecked: a11yResponses.displayRunningStringProperty,
+    });
 
     const content = new VBox({
       align: "left",
@@ -87,7 +82,7 @@ export class AudioSourceControl extends Panel {
         }),
         sourceSelector,
         startStopButton,
-        playAudioCheckbox,
+        new HBox({ spacing: 16, children: [playAudioCheckbox, freezeCheckbox] }),
       ],
     });
 
@@ -100,4 +95,25 @@ export class AudioSourceControl extends Panel {
       align: "left",
     });
   }
+}
+
+function makeCheckbox(
+  property: Property<boolean>,
+  labelProperty: TReadOnlyProperty<string>,
+  options: CheckboxOptions,
+): Checkbox {
+  return new Checkbox(
+    property,
+    new Text(labelProperty, {
+      font: WaveComposerConstants.CONTROL_FONT,
+      fill: WaveComposerColors.textColorProperty,
+    }),
+    {
+      boxWidth: 16,
+      checkboxColor: WaveComposerColors.textColorProperty,
+      checkboxColorBackground: WaveComposerColors.chartBackgroundColorProperty,
+      tandem: Tandem.OPT_OUT,
+      ...options,
+    },
+  );
 }

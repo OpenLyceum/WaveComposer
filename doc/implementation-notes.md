@@ -71,6 +71,16 @@ in `src/WaveComposerConstants.ts` and `src/preferences/AnalysisConstants.ts`.
   `stop()` arrives mid-startup, and stops all media tracks if `audioContext.resume()` or graph setup
   throws. Presets use `AudioFileFrameSource` or `createSyntheticSource()` when assets are missing,
   with checked localization key lookups in `presetCatalog.ts`.
+- **The microphone is never played back.** Echo cancellation is off for the analysis, so routing the
+  input to the speakers would feed back. `MicrophoneInput` keeps its gain node at 0 and is not a
+  `MonitoredAudioSource`.
+- **Stop, then start.** Each source's `stop()` drops its pending start, so a following `start()` makes a
+  new attempt instead of returning the canceled promise. A clip that fails to load rejects `start()`,
+  and the model reports it through `audioNoticeProperty`.
+- **Smooth edits, exact phases.** The Composer's audio generator carries each partial's phase and
+  amplitude across an edit, then settles them onto the nominal 2πft + φ within a fraction of a second.
+  Free-running oscillators would be simpler but would lose the relative phases the presets depend on.
+  The display generator evaluates the nominal signal directly.
 - **Formant path decimation.** The LPC branch decimates to 11 025 Hz (`FORMANT_LPC_RATE_HZ`) so a
   12th-order model spends its poles on the 0–5 kHz formant region, as in reference voice-analysis
   practice (see comments in `VoiceAnalyzer.ts`).
@@ -94,7 +104,8 @@ in `src/WaveComposerConstants.ts` and `src/preferences/AnalysisConstants.ts`.
   `ChartFrame.setXAxis()` / `setYAxis()` retarget range, spacing and label format in place.
 - **Freeze stops the sound too.** `isFrozenProperty` lives on `BaseAnalysisModel`: it halts `step()`
   *and* is folded into `isMonitoringProperty`, so a frozen display never keeps playing audio that has
-  moved past what is on screen.
+  moved past what is on screen. `ComposerModel` also keeps the partials and playback time of the last
+  drawn frame, because its waveform is synthesized on demand rather than read from an analyzed frame.
 - **Spectrogram scroll speed.** The raster writes `scrollSpeedProperty` columns per analyzed frame,
   carrying the fractional remainder in `columnCredit` so speeds below 1× write a column every few
   frames instead of rounding to a standstill.
@@ -115,6 +126,9 @@ in `src/WaveComposerConstants.ts` and `src/preferences/AnalysisConstants.ts`.
   `formantsProperty`, `hnrProperty`, `cppProperty` and the stabilizer, then fires
   `frameProcessedEmitter`. Charts repaint from that emitter and the analyzer's reused buffers rather
   than from per-bin Properties.
+- `analysisClearedEmitter` fires when the source changes, the microphone stops or the model resets.
+  `analysis` is then null and every chart draws its empty state; an idle source delivers no frame to
+  do it later.
 - `linkAnalysisModelToScreenActive()` (called in each `*Screen.ts`) suspends a screen's audio when
   it is hidden and resumes it on return, so only the visible screen consumes audio.
 - Spectrogram colour comes from the colormap preference; `WaveComposerColors` covers chrome only.
@@ -139,7 +153,10 @@ basic-action sections; the sim has no custom hotkeys.
 - `tests/common/model/VoiceAnalyzer.test.ts`, `BaseAnalysisModel.test.ts` and
   `tests/analyzer-screen/model/AnalyzerModel.test.ts` — end-to-end frame analysis and the
   Analyzer's wider pitch band.
-- `tests/common/model/audio/` — `ComposableFrameSource`, `SyntheticWebAudioSource`.
+- `tests/common/model/audio/` — `ComposableFrameSource`, `SyntheticWebAudioSource`, and
+  `sourceRestart` (stop/start, notices and speaker gain on the real source classes).
+- `tests/composer-screen/model/ComposerModel.test.ts`, `tests/common/view/analysisCleared.test.ts` —
+  fundamentals, axis scale and freeze; charts and accessible text after a reset or source change.
 - `tests/memory-leak.test.ts` — the models have no `dispose()`, so this file uses create/drop
   collection checks for the screen models and DSP helpers, plus
   `MicrophoneInput` start-failure tests that confirm acquired media tracks are stopped. It drives a

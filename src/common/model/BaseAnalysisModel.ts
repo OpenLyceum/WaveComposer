@@ -65,6 +65,7 @@ export const AudioNotice = {
   MICROPHONE_DENIED: "microphoneDenied",
   MICROPHONE_UNAVAILABLE: "microphoneUnavailable",
   RECORDING_LIMIT: "recordingLimit",
+  CLIP_UNAVAILABLE: "clipUnavailable",
 } as const;
 
 export type AudioNotice = (typeof AudioNotice)[keyof typeof AudioNotice];
@@ -104,7 +105,7 @@ export class BaseAnalysisModel implements TModel {
   public readonly analysisPreferences: WaveComposerPreferencesModel;
 
   // ── Settings (inputs) ───────────────────────────────────────────────────────
-  public readonly maxFrequencyProperty = new NumberProperty(DEFAULT_MAX_FREQUENCY_HZ, { range: MAX_FREQUENCY_RANGE });
+  public readonly maxFrequencyProperty: NumberProperty;
 
   // ── State ───────────────────────────────────────────────────────────────────
   public readonly audioSourceProperty = new Property<string>(AudioSource.MICROPHONE);
@@ -144,7 +145,7 @@ export class BaseAnalysisModel implements TModel {
   /**
    * Non-null when the last audio action failed (e.g. microphone permission denied)
    * or hit a limit (recording cap). Holds an {@link AudioNotice} key that the view
-   * localizes; cleared on the next successful start or reset.
+   * localizes; cleared by the next attempt, a change of source, or a reset.
    */
   public readonly audioNoticeProperty = new Property<AudioNotice | null>(null);
 
@@ -183,6 +184,13 @@ export class BaseAnalysisModel implements TModel {
 
   /** Fires after each analyzed frame; listeners read {@link analysis} buffers. */
   public readonly frameProcessedEmitter = new Emitter();
+  /**
+   * Fires when the analysis outputs are discarded: the source changed, the
+   * microphone stopped, or the model was reset. {@link analysis} is null, and no
+   * frame may follow (an idle microphone delivers none), so charts must draw their
+   * empty state here rather than wait for {@link frameProcessedEmitter}.
+   */
+  public readonly analysisClearedEmitter = new Emitter();
 
   private readonly micInput: MicrophoneInput | null;
   /** Invalidates pending microphone startup when capture is stopped. */
@@ -229,8 +237,11 @@ export class BaseAnalysisModel implements TModel {
   public constructor(
     presetCatalog: readonly PresetCatalogEntry[],
     analysisPreferences: WaveComposerPreferencesModel,
-    options?: { includeMicrophone?: boolean },
+    options?: { includeMicrophone?: boolean; maxFrequencyHz?: number; maxFrequencyRange?: Range },
   ) {
+    this.maxFrequencyProperty = new NumberProperty(options?.maxFrequencyHz ?? DEFAULT_MAX_FREQUENCY_HZ, {
+      range: options?.maxFrequencyRange ?? MAX_FREQUENCY_RANGE,
+    });
     this.presetCatalog = presetCatalog;
     this.analysisPreferences = analysisPreferences;
     const includeMicrophone = options?.includeMicrophone !== false;
@@ -262,6 +273,9 @@ export class BaseAnalysisModel implements TModel {
     this.maxFrequencyProperty.lazyLink(() => this.applyConfig());
     this.audioSourceProperty.lazyLink((source, oldSource) => {
       this.deactivate(oldSource);
+      // Results and notices describe the source we are leaving.
+      this.audioNoticeProperty.value = null;
+      this.clearAnalysis();
       this.activate(source);
       this.applyConfig();
     });
@@ -302,15 +316,22 @@ export class BaseAnalysisModel implements TModel {
       .then(() => {
         if (this.audioSourceProperty.value === value) {
           this.applyConfig();
+          if (this.audioNoticeProperty.value === AudioNotice.CLIP_UNAVAILABLE) {
+            this.audioNoticeProperty.value = null;
+          }
         }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (this.audioSourceProperty.value === value) {
+          this.audioNoticeProperty.value = AudioNotice.CLIP_UNAVAILABLE;
+        }
+      });
   }
 
   /** Releases a source we are leaving (mic device / clip playback). */
   private deactivate(value: string): void {
     if (value === AudioSource.MICROPHONE) {
-      this.stopListening();
+      this.releaseMicrophone();
       return;
     }
     const source = this.sources.get(value);
@@ -346,6 +367,8 @@ export class BaseAnalysisModel implements TModel {
       return;
     }
     this.audioSourceProperty.value = AudioSource.MICROPHONE;
+    // Clear an earlier failure first, so that failing again is reported again.
+    this.audioNoticeProperty.value = null;
     const generation = this.listeningGeneration;
     this.isMicStartPending = true;
     try {
@@ -372,10 +395,8 @@ export class BaseAnalysisModel implements TModel {
     if (!this.micInput.isActive) {
       return;
     }
-    this.audioNoticeProperty.value = null;
     // The AudioContext's sample rate is known only after start.
     this.applyConfig();
-    this.applyMonitoring();
     this.isListeningProperty.value = true;
   }
 
@@ -426,6 +447,17 @@ export class BaseAnalysisModel implements TModel {
 
   /** Stops microphone capture and releases the device (discarding any active recording). */
   public stopListening(): void {
+    this.releaseMicrophone();
+    if (this.audioSourceProperty.value === AudioSource.MICROPHONE) {
+      this.clearAnalysis();
+    }
+  }
+
+  /**
+   * The capture half of {@link stopListening}. Hiding the screen needs only this:
+   * a frozen display has to survive a visit to another screen.
+   */
+  private releaseMicrophone(): void {
     this.listeningGeneration++;
     this.isMicStartPending = false;
     if (this.isRecordingProperty.value) {
@@ -519,6 +551,20 @@ export class BaseAnalysisModel implements TModel {
     ];
   }
 
+  /** Discards the analysis outputs and tells the charts to draw their empty state. */
+  private clearAnalysis(): void {
+    this.f0Property.reset();
+    this.stableF0Property.reset();
+    this.pitchStabilizer.reset();
+    this.f0ConfidenceProperty.reset();
+    this.rmsLevelProperty.reset();
+    this.hnrProperty.reset();
+    this.cppProperty.reset();
+    this.formantsProperty.reset();
+    this.latestResult = null;
+    this.analysisClearedEmitter.emit();
+  }
+
   /**
    * Resets all model state to initial values.
    * Called when the user presses the Reset All button.
@@ -531,15 +577,7 @@ export class BaseAnalysisModel implements TModel {
     this.isAudioEnabledProperty.reset();
     this.isFrozenProperty.reset();
     this.audioNoticeProperty.reset();
-    this.f0Property.reset();
-    this.stableF0Property.reset();
-    this.pitchStabilizer.reset();
-    this.f0ConfidenceProperty.reset();
-    this.rmsLevelProperty.reset();
-    this.hnrProperty.reset();
-    this.cppProperty.reset();
-    this.formantsProperty.reset();
-    this.latestResult = null;
+    this.clearAnalysis();
 
     for (const recording of this.recordings) {
       this.deactivate(recording.id);

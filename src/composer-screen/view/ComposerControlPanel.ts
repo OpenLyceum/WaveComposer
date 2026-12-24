@@ -5,7 +5,7 @@
  * for the Composer screen.
  */
 import type { Property, TReadOnlyProperty } from "scenerystack/axon";
-import { Dimension2, Range } from "scenerystack/dot";
+import { Dimension2 } from "scenerystack/dot";
 import { StringUtils } from "scenerystack/phetcommon";
 import { AlignGroup, Line, type Node, Text, VBox, Voicing } from "scenerystack/scenery";
 import { Checkbox, type CheckboxOptions, ComboBox, Panel } from "scenerystack/sun";
@@ -19,7 +19,6 @@ import { WaveComposerConstants } from "../../WaveComposerConstants.js";
 import type { ComposerModel } from "../model/ComposerModel.js";
 import type { ComposerViewProperties } from "./ComposerViewProperties.js";
 
-const MAX_FREQUENCY_RANGE = new Range(500, 3000);
 const PANEL_WIDTH = 232;
 /** Shorter track than the partial sliders: these titles and values are wider. */
 const RANGE_SLIDER_TRACK_SIZE = new Dimension2(40, 3);
@@ -85,7 +84,7 @@ export class ComposerControlPanel extends Voicing(Panel) {
         createCompactNumberControl(
           controls.maxFrequencyStringProperty,
           model.maxFrequencyProperty,
-          MAX_FREQUENCY_RANGE,
+          model.maxFrequencyProperty.range,
           {
             titleGroup,
             valueGroup,

@@ -6,7 +6,10 @@
  * `getFloatTimeDomainData`, which is exactly what the per-frame analyzer needs.
  *
  * Audio enhancements (echo cancellation, noise suppression, AGC) are disabled so
- * the analysis sees the raw signal.
+ * the analysis sees the raw signal. For the same reason the live input is never
+ * played back: with no echo cancellation, a microphone routed to the speakers of a
+ * laptop or a classroom PA would feed back. Its gain node only keeps the graph
+ * pulled and stays at 0, so this is not a MonitoredAudioSource.
  *
  * While capturing, the same source node can be tapped by a {@link ScriptProcessorNode}
  * to record the raw PCM into memory (see {@link startRecording}); the captured clip
@@ -14,7 +17,6 @@
  */
 import { AnalyserTap } from "./AnalyserTap.js";
 import type { AudioFrameSource } from "./AudioFrameSource.js";
-import type { MonitoredAudioSource } from "./MonitoredAudioSource.js";
 import { connectSharedMonitoringOutput, getSharedAudioContext } from "./SharedAudioContext.js";
 
 const DEFAULT_SAMPLE_RATE = 44100;
@@ -28,7 +30,7 @@ export interface RecordedClip {
   readonly sampleRate: number;
 }
 
-export class MicrophoneInput implements AudioFrameSource, MonitoredAudioSource {
+export class MicrophoneInput implements AudioFrameSource {
   private readonly tap: AnalyserTap;
   private audioContext: AudioContext | null = null;
   private sourceNode: MediaStreamAudioSourceNode | null = null;
@@ -54,6 +56,7 @@ export class MicrophoneInput implements AudioFrameSource, MonitoredAudioSource {
 
   public constructor(fftSize: number) {
     this.tap = new AnalyserTap(fftSize);
+    this.tap.setMonitoringEnabled(false);
   }
 
   public get sampleRate(): number {
@@ -73,9 +76,13 @@ export class MicrophoneInput implements AudioFrameSource, MonitoredAudioSource {
       return Promise.resolve();
     }
     if (!this.startInProgress) {
-      this.startInProgress = this.doStart().finally(() => {
-        this.startInProgress = null;
+      const attempt = this.doStart().finally(() => {
+        // A stop() followed by a new start() may have replaced this attempt.
+        if (this.startInProgress === attempt) {
+          this.startInProgress = null;
+        }
       });
+      this.startInProgress = attempt;
     }
     return this.startInProgress;
   }
@@ -159,10 +166,6 @@ export class MicrophoneInput implements AudioFrameSource, MonitoredAudioSource {
     }
   }
 
-  public setMonitoringEnabled(enabled: boolean): void {
-    this.tap.setMonitoringEnabled(enabled);
-  }
-
   public get isRecording(): boolean {
     return this.recordProcessor !== null;
   }
@@ -243,6 +246,9 @@ export class MicrophoneInput implements AudioFrameSource, MonitoredAudioSource {
     // Invalidate any in-flight doStart() so a late-resolving getUserMedia does
     // not revive the device after we have torn everything down.
     this.startGeneration++;
+    // Drop the canceled attempt too, so the next start() begins a new one instead
+    // of waiting on a promise that will resolve without starting anything.
+    this.startInProgress = null;
     this.teardownRecording();
     this.sourceNode?.disconnect();
     if (this.stream) {

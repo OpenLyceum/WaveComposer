@@ -56,37 +56,44 @@ export class ComposerScreenView extends BaseAnalysisScreenView {
     const displayStateProperty = createDisplayStateProperty(model);
     const currentDetailsProperty = DerivedProperty.deriveAny(
       [
-        ...model.composition.partials.flatMap((partial) => [
-          partial.enabledProperty,
-          partial.frequencyProperty,
-          partial.amplitudeProperty,
-        ]),
+        model.activePartialCountProperty,
+        model.commonFundamentalProperty,
+        model.lowestPartialProperty,
+        model.beatRateProperty,
         displayStateProperty,
         composerA11y.currentDetailsStringProperty,
         composerA11y.currentDetailsWithBeatsStringProperty,
         composerA11y.currentDetailsSilentStringProperty,
+        composerA11y.fundamentalPatternStringProperty,
+        composerA11y.lowestPartialPatternStringProperty,
       ],
       () => {
-        const activeCount = model.composition.partials.filter(
-          (partial) => partial.enabledProperty.value && partial.frequencyProperty.value > 0,
-        ).length;
+        const activeCount = model.activePartialCountProperty.value;
         const state = displayStateProperty.value;
         if (activeCount === 0) {
           return StringUtils.fillIn(composerA11y.currentDetailsSilentStringProperty.value, { state });
         }
-        const fundamental = roundSymmetric(model.getFundamentalHz());
-        const beatRate = model.getBeatRateHz();
+        const fundamental = model.commonFundamentalProperty.value;
+        const pitch =
+          fundamental > 0
+            ? StringUtils.fillIn(composerA11y.fundamentalPatternStringProperty.value, {
+                frequency: roundSymmetric(fundamental),
+              })
+            : StringUtils.fillIn(composerA11y.lowestPartialPatternStringProperty.value, {
+                frequency: roundSymmetric(model.lowestPartialProperty.value),
+              });
+        const beatRate = model.beatRateProperty.value;
         if (beatRate > 0) {
           return StringUtils.fillIn(composerA11y.currentDetailsWithBeatsStringProperty.value, {
             activeCount,
-            fundamental,
+            pitch,
             beatRate: toFixed(beatRate, 1),
             state,
           });
         }
         return StringUtils.fillIn(composerA11y.currentDetailsStringProperty.value, {
           activeCount,
-          fundamental,
+          pitch,
           state,
         });
       },
@@ -138,6 +145,7 @@ export class ComposerScreenView extends BaseAnalysisScreenView {
     const waveform = new WaveformNode(model, this.viewProperties, {
       viewWidth: chartViewWidth,
       viewHeight: waveformHeight,
+      amplitudeRangeProperty: model.displayAmplitudeProperty,
       componentsVisibleProperty: this.viewProperties.showComponentsProperty,
       componentTraces: model.composition.partials.map((_partial, index) => ({
         colorProperty: PARTIAL_COLOR_PROPERTIES[index] ?? WaveComposerColors.waveformColorProperty,
@@ -151,7 +159,7 @@ export class ComposerScreenView extends BaseAnalysisScreenView {
     const standingWave = new StandingWaveNode(model, {
       viewWidth: chartViewWidth,
       viewHeight: standingWaveHeight,
-      emptyMessage: StringManager.getInstance().getPhysicsStrings().noStandingWaveModesStringProperty,
+      amplitudeRangeProperty: model.displayAmplitudeProperty,
     });
 
     const charts = new VBox({

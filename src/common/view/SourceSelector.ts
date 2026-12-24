@@ -201,6 +201,7 @@ export function createSourceSelector(
     [AudioNotice.MICROPHONE_DENIED]: controls.noticeMicrophoneDeniedStringProperty,
     [AudioNotice.MICROPHONE_UNAVAILABLE]: controls.noticeMicrophoneUnavailableStringProperty,
     [AudioNotice.RECORDING_LIMIT]: controls.noticeRecordingLimitStringProperty,
+    [AudioNotice.CLIP_UNAVAILABLE]: controls.noticeClipUnavailableStringProperty,
   };
   const noticeTextProperty = DerivedProperty.deriveAny(
     [model.audioNoticeProperty, ...Object.values(noticeStringProperties)],
@@ -214,6 +215,10 @@ export function createSourceSelector(
     fill: WaveComposerColors.noticeColorProperty,
     maxWidth: CAPTION_MAX_WIDTH,
     visibleProperty: new DerivedProperty([model.audioNoticeProperty], (key) => key !== null),
+  });
+  // Null, not "": SceneryStack builds no element for an empty paragraph and then fails to position it.
+  noticeTextProperty.link((text) => {
+    notice.accessibleParagraph = text || null;
   });
 
   const container = new VoicingVBox({
@@ -237,9 +242,16 @@ export function createSourceSelector(
       : a11y.responses.recordingStoppedStringProperty;
     announceContextResponse(container, response.value);
   };
+  const noticeListener = (key: AudioNotice | null): void => {
+    if (key) {
+      announceContextResponse(container, noticeStringProperties[key].value);
+    }
+  };
+  model.audioNoticeProperty.lazyLink(noticeListener);
   model.audioSourceProperty.lazyLink(sourceListener);
   model.isRecordingProperty.lazyLink(recordingListener);
   container.disposeEmitter.addListener(() => {
+    model.audioNoticeProperty.unlink(noticeListener);
     model.audioSourceProperty.unlink(sourceListener);
     model.isRecordingProperty.unlink(recordingListener);
   });
