@@ -73,6 +73,7 @@ type Voice = { phaseRad: number; amplitude: number };
  * the phase it had reached and then settles onto the nominal one. Settling matters:
  * free-running oscillators would lose the relative phases that phase cancellation
  * and the square/triangle series depend on.
+ * @internal Exported for unit tests; not part of the application API.
  */
 export function createSmoothComposableGenerator(getPartials: () => readonly CompositionPartial[]): PresetGenerator {
   let voices: (Voice | undefined)[] = [];
